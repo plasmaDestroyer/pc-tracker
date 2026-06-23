@@ -15,6 +15,8 @@ UA = "Mozilla/5.0 (pc-tracker)"
 # ponytail: sources hardcoded; move to a config file at source #2.
 SOURCES = {
     "elitehubs": {"type": "shopify", "base": "https://elitehubs.com"},
+    "primeabgb": {"type": "woocommerce", "base": "https://www.primeabgb.com"},
+    "pcstudio": {"type": "woocommerce", "base": "https://www.pcstudio.in"},
 }
 
 
@@ -58,7 +60,29 @@ def shopify(retailer, base):
         page += 1
 
 
-COLLECTORS = {"shopify": shopify}
+def woocommerce(retailer, base):
+    """Yield ProductPrice from a WooCommerce Store API (/wp-json/wc/store/v1)."""
+    page = 1
+    while True:
+        data = _get(f"{base}/wp-json/wc/store/v1/products?per_page=100&page={page}")
+        if not data:
+            return
+        for p in data:
+            pr = p.get("prices") or {}
+            raw = str(pr.get("price") or "0")
+            price = int(raw) / (10 ** pr.get("currency_minor_unit", 2)) if raw.isdigit() else 0.0
+            yield ProductPrice(
+                retailer=retailer,
+                sku=str(p.get("sku") or p.get("id")),
+                name=p.get("name", ""),
+                price=price,
+                in_stock=bool(p.get("is_in_stock")),
+                url=p.get("permalink", ""),
+            )
+        page += 1
+
+
+COLLECTORS = {"shopify": shopify, "woocommerce": woocommerce}
 
 
 def db():
@@ -151,7 +175,7 @@ _SAMPLE = {"products": [{"title": "RTX 5080", "handle": "rtx-5080", "variants": 
 
 def selftest():
     global _get
-    orig, _get = _get, lambda url: _SAMPLE if "page=1" in url else {"products": []}
+    orig, _get = _get, lambda url: _SAMPLE if url.endswith("page=1") else {"products": []}
     try:
         out = list(shopify("x", "https://b"))
     finally:
@@ -160,6 +184,17 @@ def selftest():
     pp = out[0]
     assert pp.price == 125000.0 and pp.in_stock, pp
     assert pp.sku == "GPU1" and pp.url == "https://b/products/rtx-5080", pp
+
+    woo = [{"id": 7, "sku": "CPU9", "name": "AMD Ryzen 9 9900X",
+            "permalink": "https://w/p", "is_in_stock": True,
+            "prices": {"price": "4297500", "currency_minor_unit": 2}}]
+    orig, _get = _get, lambda url: woo if url.endswith("page=1") else []
+    try:
+        wout = list(woocommerce("r", "https://w"))
+    finally:
+        _get = orig
+    assert len(wout) == 1 and wout[0].price == 42975.0, wout
+    assert wout[0].in_stock and wout[0].sku == "CPU9", wout
 
     con = sqlite3.connect(":memory:")
     con.execute("CREATE TABLE price(ts,retailer,sku,name,price,in_stock,url)")

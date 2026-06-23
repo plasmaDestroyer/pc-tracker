@@ -4,15 +4,15 @@
 [builds.workstation]
 target = 195000
 [builds.workstation.parts]
-cpu = { all = ["9900x"], not = ["laptop", "mini", "prebuilt", "custom pc"] }
-gpu = { all = ["5080"], not = ["laptop", "build", "prebuilt", "barebone", "custom pc"] }
+cpu = { all = ["ryzen 9 9900x"], not = ["laptop", "mini", "prebuilt", "custom pc"] }
+gpu = { all = ["rtx 5080"], not = ["laptop", "build", "prebuilt", "barebone", "custom pc"] }
 ram = { all = ["64gb", "ddr5"], not = ["sodimm", "laptop"] }
 ssd = { all = ["2tb", "nvme"], not = ["external", "portable"] }
 
 [builds.value]
 target = 130000
 [builds.value.parts]
-cpu = { all = ["9700x"], not = ["laptop", "mini", "prebuilt", "custom pc"] }
-gpu = { all = ["5070"], not = ["5070 ti", "laptop", "build", "prebuilt", "barebone", "custom pc"] }
+cpu = { all = ["ryzen 7 9700x"], not = ["laptop", "mini", "prebuilt", "custom pc"] }
+gpu = { all = ["rtx 5070"], not = ["5070 ti", "laptop", "build", "prebuilt", "barebone", "custom pc"] }
 ram = { all = ["32gb", "ddr5"], not = ["sodimm", "laptop"] }
 ssd = { all = ["2tb", "nvme"], not = ["external", "portable"] }
