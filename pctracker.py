@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """pc-tracker (Phase 1): collect IN PC-part prices into sqlite. Stdlib only."""
 import argparse
+import html
 import json
 import sqlite3
 import tomllib
@@ -184,6 +185,10 @@ def _spark(vals, w=240, h=40):
             f'stroke-width="2" points="{pts}"/></svg>')
 
 
+def _safe_url(u):
+    return u if str(u).startswith(("http://", "https://")) else "#"
+
+
 def report(path="report.html"):
     con = db()
     ts = con.execute("SELECT max(ts) FROM price").fetchone()[0]
@@ -198,16 +203,20 @@ def report(path="report.html"):
             "SELECT total FROM build_snapshot WHERE build=? ORDER BY ts", (name,))]
         low = min(hist + [total])
         rows = "".join(
-            f"<tr><td>{k}</td><td>₹{p['price']:,.0f}</td><td>{p['retailer']}</td>"
-            f"<td><a href='{p['url']}'>{p['name'][:70]}</a></td></tr>"
+            f"<tr><td>{html.escape(k)}</td><td>₹{p['price']:,.0f}</td>"
+            f"<td>{html.escape(p['retailer'])}</td>"
+            f'<td><a href="{html.escape(_safe_url(p["url"]), quote=True)}">'
+            f"{html.escape(p['name'][:70])}</a></td></tr>"
             for k, p in picks.items())
-        rows += "".join(f"<tr><td>{k}</td><td colspan=3>— no match</td></tr>" for k in missing)
+        rows += "".join(
+            f"<tr><td>{html.escape(k)}</td><td colspan=3>— no match</td></tr>" for k in missing)
         tgt = f"₹{target:,.0f}" if target else "—"
         cards.append(
-            f'<div class=card><h2>{name} <span class=badge style="background:{color[status]}">'
+            f'<div class=card><h2>{html.escape(name)} '
+            f'<span class=badge style="background:{color[status]}">'
             f'{status}</span></h2><p class=big>₹{total:,.0f} <small>/ target {tgt} · '
             f'cheapest ever ₹{low:,.0f}</small></p>{_spark(hist)}<table>{rows}</table></div>')
-    html = (
+    doc = (
         '<!doctype html><meta charset=utf-8><title>pc-tracker</title><style>'
         'body{font:15px system-ui;max-width:820px;margin:2rem auto;background:#111;color:#eee}'
         '.card{background:#1c1c1c;padding:1rem 1.4rem;border-radius:10px;margin:1rem 0}'
@@ -216,7 +225,7 @@ def report(path="report.html"):
         'table{width:100%;border-collapse:collapse;margin-top:.6rem;font-size:.9em}'
         'td{padding:.3em .4em;border-top:1px solid #333}a{color:#7ab7ff;text-decoration:none}'
         f'</style><h1>pc-tracker</h1><p>latest prices: {ts[:16]}</p>{"".join(cards)}')
-    Path(path).write_text(html, encoding="utf-8")
+    Path(path).write_text(doc, encoding="utf-8")
     con.close()
     print(f"wrote {path}")
 
@@ -248,6 +257,9 @@ def selftest():
         _get = orig
     assert len(wout) == 1 and wout[0].price == 42975.0, wout
     assert wout[0].in_stock and wout[0].sku == "CPU9", wout
+    assert _safe_url("javascript:alert(1)") == "#", "bad url scheme allowed"
+    assert _safe_url("https://x") == "https://x"
+    assert html.escape("<script>") == "&lt;script&gt;"
 
     con = sqlite3.connect(":memory:")
     con.execute("CREATE TABLE price(ts,retailer,sku,name,price,in_stock,url)")
