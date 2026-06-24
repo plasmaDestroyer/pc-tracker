@@ -2,7 +2,7 @@
 import html
 import sqlite3
 
-from . import analytics, catalog, core
+from . import analytics, catalog, compat, core, solver
 from .adapters.shopify import shopify
 from .adapters.woocommerce import woocommerce
 from .builds import match_part
@@ -91,10 +91,58 @@ def _test_catalog_and_analytics():
     assert m["n_days"] == 2, m
 
 
+def _test_compat():
+    # socket mismatch is caught; matching sockets + right DDR pass
+    bad = {"cpu": {"socket": "AM5", "ddr": "DDR5"}, "mb": {"socket": "LGA1700"}}
+    assert any("socket" in v for v in compat.violations(bad)), bad
+    ok = {"cpu": {"socket": "AM5", "ddr": "DDR5", "tdp": 120},
+          "mb": {"socket": "AM5", "ddr": "DDR5", "form": "atx"},
+          "ram": {"ddr": "DDR5"}, "case": {"form": "atx", "gpu_max_mm": 360},
+          "gpu": {"length_mm": 330, "tdp": 360}, "psu": {"watt": 850}}
+    assert compat.violations(ok) == [], compat.violations(ok)
+    # PSU too small for CPU+GPU draw (480W * 1.5 = 720 > 600)
+    weak = dict(ok, psu={"watt": 600})
+    assert any("PSU" in v for v in compat.violations(weak)), compat.violations(weak)
+    # GPU longer than the case clearance
+    tight = dict(ok, gpu={"length_mm": 400, "tdp": 360}, case={"form": "atx", "gpu_max_mm": 330})
+    assert any("GPU" in v for v in compat.violations(tight)), compat.violations(tight)
+
+
+def _test_solver():
+    con = _mem()
+    con.execute("INSERT INTO retailers(id,name,base_url,trust_score) VALUES(1,'r','u',50)")
+    # two CPUs (one cheaper but wrong socket vs the MB), one MB, one RAM
+    prods = [
+        (1, "CPU-cheap-wrong", "cpu", '{"socket":"LGA1700","ddr":"DDR5"}'),
+        (2, "CPU-am5", "cpu", '{"socket":"AM5","ddr":"DDR5"}'),
+        (3, "MB-am5", "mb", '{"socket":"AM5","ddr":"DDR5"}'),
+        (4, "RAM-ddr5", "ram", '{"ddr":"DDR5"}'),
+    ]
+    con.executemany("INSERT INTO products(id,name,category,specs_json) VALUES(?,?,?,?)", prods)
+    pp = [(1, 1, 9000, 1, "2026-06-24"), (2, 1, 12000, 1, "2026-06-24"),
+          (3, 1, 15000, 1, "2026-06-24"), (4, 1, 5000, 1, "2026-06-24")]
+    con.executemany("INSERT INTO price_points(product_id,retailer_id,price,in_stock,ts) "
+                    "VALUES(?,?,?,?,?)", pp)
+    classes = {
+        "cpu-any": {"category": "cpu", "products": ["CPU-cheap-wrong", "CPU-am5"]},
+        "mb-am5": {"category": "mb", "products": ["MB-am5"]},
+        "ram": {"category": "ram", "products": ["RAM-ddr5"]},
+    }
+    build = {"target": 40000, "parts": {
+        "cpu": {"class": "cpu-any"}, "mb": {"class": "mb-am5"}, "ram": {"class": "ram"}}}
+    r = solver.solve(con, build, classes)
+    # cheaper CPU is socket-incompatible with the AM5 board -> solver must pick CPU-am5
+    assert r["picks"]["cpu"]["name"] == "CPU-am5", r["picks"]
+    assert r["total"] == 12000 + 15000 + 5000 == 32000, r["total"]
+    assert r["status"] == "BUY", r
+
+
 def selftest():
     _test_adapters()
     _test_security()
     _test_match_part()
     _test_catalog_match()
     _test_catalog_and_analytics()
+    _test_compat()
+    _test_solver()
     print("ok")

@@ -1,0 +1,38 @@
+# Component classes: groups of interchangeable products the solver can substitute.
+# A build slot names a primary class plus optional cheaper `alts` to downgrade to.
+# Membership is explicit here (small catalog); criteria-over-specs can be added later.
+
+[[class]]
+id = "cpu-high-am5"
+category = "cpu"
+products = ["AMD Ryzen 9 9900X"]
+
+[[class]]
+id = "cpu-mid-am5"
+category = "cpu"
+products = ["AMD Ryzen 7 9700X"]
+
+[[class]]
+id = "gpu-5080"
+category = "gpu"
+products = ["GeForce RTX 5080"]
+
+[[class]]
+id = "gpu-5070"
+category = "gpu"
+products = ["GeForce RTX 5070"]
+
+[[class]]
+id = "ram-64-ddr5"
+category = "ram"
+products = ["64GB DDR5 Kit"]
+
+[[class]]
+id = "ram-32-ddr5"
+category = "ram"
+products = ["32GB DDR5 Kit"]
+
+[[class]]
+id = "ssd-2tb-nvme"
+category = "ssd"
+products = ["2TB NVMe SSD"]

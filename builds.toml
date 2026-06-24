@@ -1,18 +1,43 @@
-# Desired builds. Matching: name must contain every `all` kw, none of `not`.
-# ponytail: crude keyword match; eyeball picks and tune kw if it grabs wrong SKU.
+# Desired builds. Each part names a component `class` (+ optional cheaper `alts` the
+# solver may downgrade to). The `all`/`not` keywords remain for the Phase 1 snapshot
+# fallback and for matching raw listings.
+# ponytail: crude keyword match; eyeball picks and tune kw if it grabs the wrong SKU.
 
 [builds.workstation]
 target = 195000
-[builds.workstation.parts]
-cpu = { all = ["ryzen 9 9900x"], not = ["laptop", "mini", "prebuilt", "custom pc"] }
-gpu = { all = ["rtx 5080"], not = ["laptop", "build", "prebuilt", "barebone", "custom pc"] }
-ram = { all = ["64gb", "ddr5"], not = ["sodimm", "laptop"] }
-ssd = { all = ["2tb", "nvme"], not = ["external", "portable"] }
+[builds.workstation.parts.cpu]
+class = "cpu-high-am5"
+all = ["ryzen 9 9900x"]
+not = ["laptop", "mini", "prebuilt", "custom pc"]
+[builds.workstation.parts.gpu]
+class = "gpu-5080"
+alts = ["gpu-5070"]
+all = ["rtx 5080"]
+not = ["laptop", "build", "prebuilt", "barebone", "custom pc"]
+[builds.workstation.parts.ram]
+class = "ram-64-ddr5"
+all = ["64gb", "ddr5"]
+not = ["sodimm", "laptop"]
+[builds.workstation.parts.ssd]
+class = "ssd-2tb-nvme"
+all = ["2tb", "nvme"]
+not = ["external", "portable"]
 
 [builds.value]
 target = 130000
-[builds.value.parts]
-cpu = { all = ["ryzen 7 9700x"], not = ["laptop", "mini", "prebuilt", "custom pc"] }
-gpu = { all = ["rtx 5070"], not = ["5070 ti", "laptop", "build", "prebuilt", "barebone", "custom pc"] }
-ram = { all = ["32gb", "ddr5"], not = ["sodimm", "laptop"] }
-ssd = { all = ["2tb", "nvme"], not = ["external", "portable"] }
+[builds.value.parts.cpu]
+class = "cpu-mid-am5"
+all = ["ryzen 7 9700x"]
+not = ["laptop", "mini", "prebuilt", "custom pc"]
+[builds.value.parts.gpu]
+class = "gpu-5070"
+all = ["rtx 5070"]
+not = ["5070 ti", "laptop", "build", "prebuilt", "barebone", "custom pc"]
+[builds.value.parts.ram]
+class = "ram-32-ddr5"
+all = ["32gb", "ddr5"]
+not = ["sodimm", "laptop"]
+[builds.value.parts.ssd]
+class = "ssd-2tb-nvme"
+all = ["2tb", "nvme"]
+not = ["external", "portable"]
