@@ -1,0 +1,16 @@
+[project]
+name = "pc-tracker"
+version = "0.2.0"
+description = "Track Indian PC-part prices -> BUY/WAIT advice. Stdlib-only core."
+requires-python = ">=3.11"
+dependencies = []  # core path is dependency-free by design
+
+[project.optional-dependencies]
+dash = ["streamlit>=1.30", "plotly>=5.18", "pandas>=2.0"]   # optional dashboard
+browser = ["playwright>=1.40"]                              # optional marketplace scraping
+
+[project.scripts]
+pctracker = "pctracker.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pctracker*"]

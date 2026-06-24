@@ -1,9 +1,11 @@
 """Command-line entrypoint: collect / catalog / snapshot / solve / report / selftest."""
 import argparse
 
+import sqlite3
 from datetime import datetime, timezone
 
 from . import alerts, catalog, classes, core, db, discover, solver
+from .core import DB, ROOT
 from .builds import load_builds, snapshot
 from .report import report
 from .selftest import selftest
@@ -59,6 +61,21 @@ def _notify(send):
     con.close()
 
 
+def _backup():
+    if not DB.exists():
+        print("no prices.db to back up")
+        return
+    dest = ROOT / "backups"
+    dest.mkdir(exist_ok=True)
+    out = dest / f"prices-{datetime.now():%Y%m%d}.db"
+    # consistent online copy via sqlite's backup API
+    src, dst = db.connect(), sqlite3.connect(out)
+    with dst:
+        src.backup(dst)
+    src.close(); dst.close()
+    print(f"backed up -> {out}")
+
+
 def _step(label, fn):
     try:
         fn()
@@ -92,6 +109,7 @@ def main():
     rn = sub.add_parser("run", help="full pipeline: collect+catalog+snapshot+notify+report")
     rn.add_argument("--send", action="store_true", help="send alerts for real")
     sub.add_parser("report", help="write report.html")
+    sub.add_parser("backup", help="snapshot prices.db into backups/")
     sub.add_parser("selftest", help="offline parse + matching checks")
     a = ap.parse_args()
     {"collect": lambda: core.collect(a.source),
@@ -102,6 +120,7 @@ def main():
      "notify": lambda: _notify(a.send),
      "run": lambda: _run(a.send),
      "report": report,
+     "backup": _backup,
      "selftest": selftest}[a.cmd]()
 
 

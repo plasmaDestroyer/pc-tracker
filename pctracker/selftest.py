@@ -11,6 +11,7 @@ from .adapters.shopify import shopify
 from .adapters.woocommerce import woocommerce
 from .builds import match_part
 from .db import _DDL
+from . import report as report_mod
 from .report import _safe_url
 
 _SAMPLE = {"products": [{"title": "RTX 5080", "handle": "rtx-5080", "variants": [
@@ -194,6 +195,22 @@ def _test_alert_dedup():
     assert alerts.should_send(con, a, later), "after cooldown -> send"
 
 
+def _test_report_sections():
+    con = _mem()
+    con.execute("INSERT INTO products(id,name,category,specs_json) VALUES(1,'RTX 5080','gpu','{}')")
+    con.executemany("INSERT INTO price_points(product_id,retailer_id,price,in_stock,ts) "
+                    "VALUES(?,?,?,?,?)",
+                    [(1, 1, 130000, 1, "2026-06-23"), (1, 1, 120000, 1, "2026-06-24")])
+    tbl = report_mod._analytics_table(con)
+    assert "RTX 5080" in tbl and "<svg" in tbl, tbl[:200]
+    # alerts log escapes untrusted item ids
+    con.execute("INSERT INTO alerts VALUES('product','<b>x',' BUY',1.0,'2026-06-24')")
+    assert "&lt;b&gt;x" in report_mod._alerts_log(con), "alert item id not escaped"
+    # breakdown bar widths sum from real picks
+    bar = report_mod._breakdown_bar({"gpu": {"price": 75}, "cpu": {"price": 25}}, 100)
+    assert "width:75.0%" in bar and "width:25.0%" in bar, bar
+
+
 def selftest():
     _test_net_retry()
     _test_adapters()
@@ -205,4 +222,5 @@ def selftest():
     _test_solver()
     _test_alert_heuristics()
     _test_alert_dedup()
+    _test_report_sections()
     print("ok")

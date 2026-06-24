@@ -1,3 +1,6 @@
 prices.db
 report.html
+backups/
+run.log
+deploy/pctracker.env
 __pycache__/
