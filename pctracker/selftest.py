@@ -2,7 +2,9 @@
 import html
 import sqlite3
 
-from . import analytics, catalog, compat, core, solver
+import urllib.error
+
+from . import analytics, catalog, compat, core, net, solver
 from .adapters.shopify import shopify
 from .adapters.woocommerce import woocommerce
 from .builds import match_part
@@ -137,7 +139,35 @@ def _test_solver():
     assert r["status"] == "BUY", r
 
 
+def _test_net_retry():
+    # transient failures: retry with exponential backoff, then succeed
+    net._last.clear()
+    calls, slept = [], []
+    def flaky(url, timeout):
+        calls.append(url)
+        if len(calls) < 3:
+            raise urllib.error.URLError("temporary")
+        return {"ok": True}
+    out = net.get_json("https://h/x", fetch=flaky, sleep=slept.append, now=lambda: 0)
+    assert out == {"ok": True} and len(calls) == 3, (out, calls)
+    assert slept[-2:] == [1, 2], slept  # backoff 2**0, 2**1 (plus a 0 throttle wait)
+
+    # policy denials (403 / tunnel) are NOT retried
+    net._last.clear()
+    n = []
+    def denied(url, timeout):
+        n.append(1)
+        raise urllib.error.URLError("Tunnel connection failed: 403 Forbidden")
+    try:
+        net.get_json("https://h/y", fetch=denied, sleep=lambda s: None, now=lambda: 0)
+        assert False, "should have raised"
+    except urllib.error.URLError:
+        pass
+    assert len(n) == 1, f"policy denial retried {len(n)}x"
+
+
 def selftest():
+    _test_net_retry()
     _test_adapters()
     _test_security()
     _test_match_part()

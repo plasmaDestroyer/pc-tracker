@@ -1,13 +1,13 @@
 """Shared bits: paths, HTTP, the scraped-record dataclass, source registry, collect()."""
-import json
-import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import net
+
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "prices.db"
-UA = "Mozilla/5.0 (pc-tracker)"
+UA = net.UA
 
 # ponytail: sources hardcoded; trust_score (0-100) breaks price ties in the solver.
 SOURCES = {
@@ -28,10 +28,8 @@ class ProductPrice:
 
 
 def _get(url):
-    """GET a URL and parse JSON. Patched out in selftest (no network)."""
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    """GET a URL and parse JSON (rate-limited + retried). Patched out in selftest."""
+    return net.get_json(url)
 
 
 def collect(only=None):
@@ -40,16 +38,23 @@ def collect(only=None):
     from .adapters import COLLECTORS
 
     ts = datetime.now(timezone.utc).isoformat()
-    con, n = db.connect(), 0
+    con, total = db.connect(), 0
     for name, cfg in SOURCES.items():
         if only and name != only:
             continue
-        for pp in COLLECTORS[cfg["type"]](name, cfg["base"]):
-            con.execute(
-                "INSERT INTO price VALUES(?,?,?,?,?,?,?)",
-                (ts, pp.retailer, pp.sku, pp.name, pp.price, int(pp.in_stock), pp.url),
-            )
-            n += 1
+        n = 0
+        try:
+            for pp in COLLECTORS[cfg["type"]](name, cfg["base"]):
+                con.execute(
+                    "INSERT INTO price VALUES(?,?,?,?,?,?,?)",
+                    (ts, pp.retailer, pp.sku, pp.name, pp.price, int(pp.in_stock), pp.url),
+                )
+                n += 1
+        except Exception as e:  # one bad source must not sink the whole run
+            print(f"  ! {name}: {type(e).__name__}: {e}")
+        if n == 0:
+            print(f"  WARN: {name} returned 0 products (blocked host or layout change?)")
+        total += n
     con.commit()
     con.close()
-    print(f"{n} prices @ {ts}")
+    print(f"{total} prices @ {ts}")

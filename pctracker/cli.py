@@ -1,7 +1,7 @@
 """Command-line entrypoint: collect / catalog / snapshot / solve / report / selftest."""
 import argparse
 
-from . import catalog, classes, core, db, solver
+from . import catalog, classes, core, db, discover, solver
 from .builds import load_builds, snapshot
 from .report import report
 from .selftest import selftest
@@ -16,6 +16,18 @@ def _catalog():
     con.close()
     print(f"{stats['matched']}/{stats['listings']} listings matched, "
           f"{stats['price_points']} price points")
+
+
+def _probe(urls):
+    for base in urls:
+        r = discover.probe(base)
+        if r["result"] == "ok":
+            print(f"[ok]      {base}  -> {r['type']} (sample {r['sample']})")
+            print(f"          add to SOURCES: {r['suggest']}")
+        elif r["result"] == "blocked":
+            print(f"[blocked] {base}  -> {r['detail']}")
+        else:
+            print(f"[none]    {base}  -> {r['detail']}")
 
 
 def _solve():
@@ -41,6 +53,8 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("collect", help="fetch all sources into the raw price log")
     c.add_argument("--source")
+    pr = sub.add_parser("probe", help="discover a store's JSON endpoint + SOURCES entry")
+    pr.add_argument("urls", nargs="+", help="store base URLs, e.g. https://mdcomputers.in")
     sub.add_parser("catalog", help="map listings -> products, rebuild price history")
     sub.add_parser("snapshot", help="evaluate builds and record a snapshot (keyword)")
     sub.add_parser("solve", help="compatibility-aware cheapest build per template")
@@ -48,6 +62,7 @@ def main():
     sub.add_parser("selftest", help="offline parse + matching checks")
     a = ap.parse_args()
     {"collect": lambda: core.collect(a.source),
+     "probe": lambda: _probe(a.urls),
      "catalog": _catalog,
      "snapshot": snapshot,
      "solve": _solve,
