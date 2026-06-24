@@ -3,7 +3,7 @@ import sqlite3
 
 from .core import DB
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 # Raw ingest log (Phase 1) + normalized catalog (Phase 2). The `price` table stays
 # the source of truth for scrapes; listings/price_points are derived from it by catalog.py.
@@ -35,6 +35,11 @@ CREATE TABLE IF NOT EXISTS price_points(
 CREATE TABLE IF NOT EXISTS product_override(
     retailer TEXT, sku TEXT, product_name TEXT,
     UNIQUE(retailer, sku));
+
+-- Sent-alert ledger for de-duplication (one row per item+alert_type).
+CREATE TABLE IF NOT EXISTS alerts(
+    item_type TEXT, item_id TEXT, alert_type TEXT, price REAL, last_sent TEXT,
+    UNIQUE(item_type, item_id, alert_type));
 
 CREATE INDEX IF NOT EXISTS ix_price_ts ON price(ts);
 CREATE INDEX IF NOT EXISTS ix_pp_product_ts ON price_points(product_id, ts);

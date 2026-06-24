@@ -1,0 +1,4 @@
+# pc-tracker daily run. Install:  crontab deploy/pctracker.cron
+# Edit the path and add PCTRACKER_TG_TOKEN / PCTRACKER_TG_CHAT to the environment for --send.
+# Runs at 02:30 local, off-peak; logs to run.log.
+30 2 * * *  cd /home/user/repo && /usr/bin/python3 -m pctracker run --send >> run.log 2>&1

@@ -1,7 +1,9 @@
 """Command-line entrypoint: collect / catalog / snapshot / solve / report / selftest."""
 import argparse
 
-from . import catalog, classes, core, db, discover, solver
+from datetime import datetime, timezone
+
+from . import alerts, catalog, classes, core, db, discover, solver
 from .builds import load_builds, snapshot
 from .report import report
 from .selftest import selftest
@@ -48,6 +50,33 @@ def _solve():
     con.close()
 
 
+def _notify(send):
+    con = db.connect()
+    if not con.execute("SELECT max(ts) FROM price_points").fetchone()[0]:
+        print("no price history; run collect then catalog")
+        return
+    alerts.notify(con, send=send)
+    con.close()
+
+
+def _step(label, fn):
+    try:
+        fn()
+    except Exception as e:  # noqa: BLE001 — pipeline keeps going; report the failure
+        print(f"  ! {label} failed: {type(e).__name__}: {e}")
+
+
+def _run(send):
+    """Full daily pipeline: collect -> catalog -> snapshot -> notify -> report, with heartbeat."""
+    print(f"== pc-tracker run {datetime.now(timezone.utc).isoformat()} ==")
+    _step("collect", lambda: core.collect())
+    _step("catalog", _catalog)
+    _step("snapshot", snapshot)
+    _step("notify", lambda: _notify(send))
+    _step("report", lambda: report())
+    print("== run complete ==")
+
+
 def main():
     ap = argparse.ArgumentParser(prog="pctracker")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -58,6 +87,10 @@ def main():
     sub.add_parser("catalog", help="map listings -> products, rebuild price history")
     sub.add_parser("snapshot", help="evaluate builds and record a snapshot (keyword)")
     sub.add_parser("solve", help="compatibility-aware cheapest build per template")
+    n = sub.add_parser("notify", help="evaluate buy/wait alerts (dry-run unless --send)")
+    n.add_argument("--send", action="store_true", help="actually send (needs credentials)")
+    rn = sub.add_parser("run", help="full pipeline: collect+catalog+snapshot+notify+report")
+    rn.add_argument("--send", action="store_true", help="send alerts for real")
     sub.add_parser("report", help="write report.html")
     sub.add_parser("selftest", help="offline parse + matching checks")
     a = ap.parse_args()
@@ -66,6 +99,8 @@ def main():
      "catalog": _catalog,
      "snapshot": snapshot,
      "solve": _solve,
+     "notify": lambda: _notify(a.send),
+     "run": lambda: _run(a.send),
      "report": report,
      "selftest": selftest}[a.cmd]()
 

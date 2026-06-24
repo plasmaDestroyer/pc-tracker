@@ -1,0 +1,13 @@
+# systemd unit (pair with pctracker.timer). Install into /etc/systemd/system/ then:
+#   systemctl enable --now pctracker.timer
+[Unit]
+Description=pc-tracker daily price run
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/user/repo
+# Put secrets in this file (chmod 600): PCTRACKER_TG_TOKEN=..., PCTRACKER_TG_CHAT=...
+EnvironmentFile=-/home/user/repo/deploy/pctracker.env
+ExecStart=/usr/bin/python3 -m pctracker run --send

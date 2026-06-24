@@ -4,7 +4,9 @@ import sqlite3
 
 import urllib.error
 
-from . import analytics, catalog, compat, core, net, solver
+from datetime import date
+
+from . import alerts, analytics, catalog, compat, core, net, solver
 from .adapters.shopify import shopify
 from .adapters.woocommerce import woocommerce
 from .builds import match_part
@@ -166,6 +168,32 @@ def _test_net_retry():
     assert len(n) == 1, f"policy denial retried {len(n)}x"
 
 
+def _m(current, ma30, atl, z=0.0):
+    return {"current": current, "ma7": ma30, "ma30": ma30, "mean": ma30,
+            "all_time_low": atl, "z_score": z}
+
+
+def _test_alert_heuristics():
+    assert alerts.classify(_m(100, 120, 100))[0] == "BUY", "at all-time low -> BUY"
+    assert alerts.classify(_m(80, 100, 70))[0] == "BUY", "20% below avg -> BUY"
+    assert alerts.classify(_m(130, 100, 70))[0] == "WAIT", "30% above avg -> WAIT"
+    assert alerts.classify(_m(101, 100, 70, z=2.0))[0] == "WAIT", "high z -> WAIT"
+    assert alerts.classify(_m(100, 100, 70))[0] is None, "neutral -> no alert"
+
+
+def _test_alert_dedup():
+    con = _mem()
+    today = date(2026, 6, 24)
+    a = {"item_type": "product", "item_id": "RTX 5080", "type": "BUY", "price": 90000}
+    assert alerts.should_send(con, a, today), "first time -> send"
+    alerts._record(con, a, today)
+    assert not alerts.should_send(con, a, today), "same day, same price -> suppress"
+    assert alerts.should_send(con, dict(a, price=85000), today), "better BUY price -> send"
+    assert alerts.should_send(con, dict(a, type="WAIT"), today), "signal flipped -> send"
+    later = date(2026, 7, 1)
+    assert alerts.should_send(con, a, later), "after cooldown -> send"
+
+
 def selftest():
     _test_net_retry()
     _test_adapters()
@@ -175,4 +203,6 @@ def selftest():
     _test_catalog_and_analytics()
     _test_compat()
     _test_solver()
+    _test_alert_heuristics()
+    _test_alert_dedup()
     print("ok")

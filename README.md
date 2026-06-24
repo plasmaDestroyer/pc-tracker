@@ -10,8 +10,24 @@ python3 -m pctracker probe https://mdcomputers.in   # discover a new store's JSO
 python3 -m pctracker catalog           # map listings -> canonical products, build history
 python3 -m pctracker snapshot          # evaluate builds (keyword), record a snapshot
 python3 -m pctracker solve             # compatibility-aware cheapest build per template
+python3 -m pctracker notify            # buy/wait alerts (dry-run; --send to deliver)
+python3 -m pctracker run               # full pipeline: collect+catalog+snapshot+notify+report
 python3 -m pctracker report            # write report.html (builds + price metrics)
 ```
+
+## Alerts & scheduling
+
+`notify` prints alerts by default; `--send` delivers via Telegram and/or email when these
+env vars are set (otherwise it stays dry-run):
+
+```
+PCTRACKER_TG_TOKEN  PCTRACKER_TG_CHAT                          # Telegram Bot API
+PCTRACKER_SMTP_HOST PCTRACKER_SMTP_USER PCTRACKER_SMTP_PASS PCTRACKER_EMAIL_TO   # email
+```
+
+Schedule the daily `run` with cron (`deploy/pctracker.cron`) or systemd
+(`deploy/pctracker.service` + `.timer`). Alerts de-dup via the `alerts` table (resent only
+on a flipped signal, a better BUY price, or after the cooldown).
 
 ## Layout
 
@@ -28,7 +44,9 @@ pctracker/
   classes.py     component-class taxonomy (classes.toml)
   compat.py      compatibility rules (socket/ddr/power/form-factor)
   solver.py      cost-minimizing, compatibility-aware build solver
+  alerts.py      buy/wait heuristics + Telegram/email senders + dedup
   report.py      stdlib HTML report
+deploy/          cron + systemd units for the daily run
 ```
 
 Config: `catalog.toml` (canonical products + specs), `classes.toml` (component classes),
@@ -43,5 +61,4 @@ pipeline never requires it.
 Note: outbound scraping needs the environment's network policy to allow the retailer hosts.
 If `collect`/`probe` report blocked/0 products, the egress proxy denied those hosts.
 
-Roadmap: buy/wait heuristics + Telegram/email alerts + scheduler (Phase 5); dashboard +
-tests + ops (Phase 6). See `deep-research-report.md`.
+Roadmap: dashboard + tests + ops (Phase 6). See `deep-research-report.md`.

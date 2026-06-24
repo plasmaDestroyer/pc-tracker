@@ -1,0 +1,9 @@
+[Unit]
+Description=Run pc-tracker daily (off-peak)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
