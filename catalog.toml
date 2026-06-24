@@ -1,0 +1,59 @@
+# Canonical products we track. Each raw listing is matched onto one of these
+# (name must contain every `all` kw, none of `not`; most-specific match wins).
+# specs feed the Phase 3 compatibility solver. Add models as builds grow.
+
+[[product]]
+name = "AMD Ryzen 9 9900X"
+category = "cpu"
+brand = "AMD"
+all = ["ryzen 9 9900x"]
+not = ["laptop", "mini", "prebuilt", "custom pc"]
+specs = { socket = "AM5", tdp = 120, ddr = "DDR5" }
+
+[[product]]
+name = "AMD Ryzen 7 9700X"
+category = "cpu"
+brand = "AMD"
+all = ["ryzen 7 9700x"]
+not = ["laptop", "mini", "prebuilt", "custom pc"]
+specs = { socket = "AM5", tdp = 65, ddr = "DDR5" }
+
+[[product]]
+name = "GeForce RTX 5080"
+category = "gpu"
+brand = "NVIDIA"
+all = ["rtx 5080"]
+not = ["laptop", "build", "prebuilt", "barebone", "custom pc"]
+specs = { tier = "5080", tdp = 360, length_mm = 330, pcie_8pin = 3 }
+
+[[product]]
+name = "GeForce RTX 5070"
+category = "gpu"
+brand = "NVIDIA"
+all = ["rtx 5070"]
+not = ["5070 ti", "laptop", "build", "prebuilt", "barebone", "custom pc"]
+specs = { tier = "5070", tdp = 250, length_mm = 300, pcie_8pin = 2 }
+
+[[product]]
+name = "64GB DDR5 Kit"
+category = "ram"
+brand = ""
+all = ["64gb", "ddr5"]
+not = ["sodimm", "laptop"]
+specs = { ddr = "DDR5", capacity_gb = 64 }
+
+[[product]]
+name = "32GB DDR5 Kit"
+category = "ram"
+brand = ""
+all = ["32gb", "ddr5"]
+not = ["sodimm", "laptop"]
+specs = { ddr = "DDR5", capacity_gb = 32 }
+
+[[product]]
+name = "2TB NVMe SSD"
+category = "ssd"
+brand = ""
+all = ["2tb", "nvme"]
+not = ["external", "portable"]
+specs = { interface = "NVMe", capacity_gb = 2048 }
