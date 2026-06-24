@@ -135,6 +135,22 @@ def match_part(con, ts, spec):
     return con.execute(sql, params).fetchone()
 
 
+def _eval_build(con, ts, b):
+    """-> (total, target, status, picks, missing) for build `b` at price `ts`."""
+    picks, total, missing = {}, 0.0, []
+    for part, spec in b["parts"].items():
+        row = match_part(con, ts, spec)
+        if not row:
+            missing.append(part)
+            continue
+        picks[part] = {"name": row[0], "price": row[1], "retailer": row[2],
+                       "sku": row[3], "url": row[4]}
+        total += row[1]
+    target = b.get("target")
+    status = "INCOMPLETE" if missing else ("BUY" if target and total <= target else "WAIT")
+    return total, target, status, picks, missing
+
+
 def snapshot():
     con = db()
     ts = con.execute("SELECT max(ts) FROM price").fetchone()[0]
@@ -143,18 +159,7 @@ def snapshot():
         return
     snap = datetime.now(timezone.utc).isoformat()
     for name, b in load_builds().items():
-        picks, total, missing = {}, 0.0, []
-        for part, spec in b["parts"].items():
-            row = match_part(con, ts, spec)
-            if not row:
-                missing.append(part)
-                continue
-            picks[part] = {"name": row[0], "price": row[1], "retailer": row[2],
-                           "sku": row[3], "url": row[4]}
-            total += row[1]
-        target = b.get("target")
-        status = "INCOMPLETE" if missing else (
-            "BUY" if target and total <= target else "WAIT")
+        total, target, status, picks, missing = _eval_build(con, ts, b)
         con.execute("INSERT INTO build_snapshot VALUES(?,?,?,?,?,?)",
                     (snap, name, total, target, status,
                      json.dumps({"picks": picks, "missing": missing})))
@@ -166,6 +171,54 @@ def snapshot():
             print(f"  {part:4} -- no match")
     con.commit()
     con.close()
+
+
+def _spark(vals, w=240, h=40):
+    if len(vals) < 2:
+        return ""
+    lo, hi = min(vals), max(vals)
+    rng = hi - lo or 1
+    pts = " ".join(f"{i / (len(vals) - 1) * w:.0f},{h - (v - lo) / rng * h:.0f}"
+                   for i, v in enumerate(vals))
+    return (f'<svg width="{w}" height="{h}"><polyline fill="none" stroke="#2b8" '
+            f'stroke-width="2" points="{pts}"/></svg>')
+
+
+def report(path="report.html"):
+    con = db()
+    ts = con.execute("SELECT max(ts) FROM price").fetchone()[0]
+    if not ts:
+        print("no prices yet; run collect")
+        return
+    color = {"BUY": "#2b8a3e", "WAIT": "#e8a317", "INCOMPLETE": "#888"}
+    cards = []
+    for name, b in load_builds().items():
+        total, target, status, picks, missing = _eval_build(con, ts, b)
+        hist = [r[0] for r in con.execute(
+            "SELECT total FROM build_snapshot WHERE build=? ORDER BY ts", (name,))]
+        low = min(hist + [total])
+        rows = "".join(
+            f"<tr><td>{k}</td><td>₹{p['price']:,.0f}</td><td>{p['retailer']}</td>"
+            f"<td><a href='{p['url']}'>{p['name'][:70]}</a></td></tr>"
+            for k, p in picks.items())
+        rows += "".join(f"<tr><td>{k}</td><td colspan=3>— no match</td></tr>" for k in missing)
+        tgt = f"₹{target:,.0f}" if target else "—"
+        cards.append(
+            f'<div class=card><h2>{name} <span class=badge style="background:{color[status]}">'
+            f'{status}</span></h2><p class=big>₹{total:,.0f} <small>/ target {tgt} · '
+            f'cheapest ever ₹{low:,.0f}</small></p>{_spark(hist)}<table>{rows}</table></div>')
+    html = (
+        '<!doctype html><meta charset=utf-8><title>pc-tracker</title><style>'
+        'body{font:15px system-ui;max-width:820px;margin:2rem auto;background:#111;color:#eee}'
+        '.card{background:#1c1c1c;padding:1rem 1.4rem;border-radius:10px;margin:1rem 0}'
+        '.badge{font-size:.7em;padding:.15em .6em;border-radius:6px;color:#fff;vertical-align:middle}'
+        '.big{font-size:1.8em;margin:.2em 0}small{color:#999;font-size:.5em}'
+        'table{width:100%;border-collapse:collapse;margin-top:.6rem;font-size:.9em}'
+        'td{padding:.3em .4em;border-top:1px solid #333}a{color:#7ab7ff;text-decoration:none}'
+        f'</style><h1>pc-tracker</h1><p>latest prices: {ts[:16]}</p>{"".join(cards)}')
+    Path(path).write_text(html, encoding="utf-8")
+    con.close()
+    print(f"wrote {path}")
 
 
 # --- self-check (no network) ---
@@ -216,10 +269,12 @@ def main():
     c = sub.add_parser("collect")
     c.add_argument("--source")
     sub.add_parser("snapshot")
+    sub.add_parser("report")
     sub.add_parser("selftest")
     a = ap.parse_args()
     {"collect": lambda: collect(a.source),
      "snapshot": snapshot,
+     "report": report,
      "selftest": selftest}[a.cmd]()
 
 
