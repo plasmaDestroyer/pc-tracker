@@ -14,6 +14,9 @@ SOURCES = {
     "elitehubs": {"type": "shopify", "base": "https://elitehubs.com", "trust": 70},
     "primeabgb": {"type": "woocommerce", "base": "https://www.primeabgb.com", "trust": 85},
     "pcstudio": {"type": "woocommerce", "base": "https://www.pcstudio.in", "trust": 75},
+    # added via `probe` (Phase 4); not on the named-trusted list -> conservative trust.
+    "vishalperipherals": {"type": "shopify", "base": "https://www.vishalperipherals.com", "trust": 50},
+    "ezpzsolutions": {"type": "woocommerce", "base": "https://ezpzsolutions.in", "trust": 50},
 }
 
 

@@ -51,7 +51,7 @@ def evaluate(con):
         verb = "Deal" if kind == "BUY" else "Price up"
         out.append({
             "item_type": "product", "item_id": name, "type": kind, "price": m["current"],
-            "text": f"{emoji} *{verb}*: {name} — ₹{m['current']:,.0f} at "
+            "text": f"{emoji} {verb}: {name} — ₹{m['current']:,.0f} at "
                     f"{_cheapest_retailer(con, name)} ({why}).",
         })
     cls = classes.load_classes()
@@ -61,7 +61,7 @@ def evaluate(con):
             dg = f" ({len(r['downgraded'])} downgraded)" if r["downgraded"] else ""
             out.append({
                 "item_type": "build", "item_id": name, "type": "BUY", "price": r["total"],
-                "text": f"🌟 *Build*: \"{name}\" ₹{r['total']:,.0f} ≤ target "
+                "text": f"🌟 Build: \"{name}\" ₹{r['total']:,.0f} ≤ target "
                         f"₹{build['target']:,.0f}{dg}.",
             })
     return out
@@ -102,8 +102,8 @@ def _config():
 
 
 def send_telegram(text, token, chat):
-    data = urllib.parse.urlencode(
-        {"chat_id": chat, "text": text, "parse_mode": "Markdown"}).encode()
+    # plain text (no parse_mode): product names contain _ * [ ] which break Markdown -> 400
+    data = urllib.parse.urlencode({"chat_id": chat, "text": text}).encode()
     req = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/sendMessage", data=data,
         headers={"User-Agent": net.UA})

@@ -195,6 +195,29 @@ def _test_alert_dedup():
     assert alerts.should_send(con, a, later), "after cooldown -> send"
 
 
+def _test_telegram_plain():
+    # regression: send plain text, never parse_mode (names contain _ * [ ] -> Markdown 400)
+    captured = {}
+
+    class _Resp:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def fake(req, timeout=0):
+        captured["data"] = req.data.decode()
+        return _Resp()
+
+    orig, alerts.urllib.request.urlopen = alerts.urllib.request.urlopen, fake
+    try:
+        ok = alerts.send_telegram("G.Skill Ripjaws_S5 *RGB* [kit]", "TOK", "CHAT")
+    finally:
+        alerts.urllib.request.urlopen = orig
+    assert ok, "send_telegram should report success on 200"
+    assert "parse_mode" not in captured["data"], captured
+    assert "chat_id=CHAT" in captured["data"], captured
+
+
 def _test_report_sections():
     con = _mem()
     con.execute("INSERT INTO products(id,name,category,specs_json) VALUES(1,'RTX 5080','gpu','{}')")
@@ -222,5 +245,6 @@ def selftest():
     _test_solver()
     _test_alert_heuristics()
     _test_alert_dedup()
+    _test_telegram_plain()
     _test_report_sections()
     print("ok")
