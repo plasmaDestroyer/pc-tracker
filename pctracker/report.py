@@ -98,6 +98,23 @@ def _alerts_log(con):
             f'{body}</table></div>')
 
 
+def _value_section(con):
+    rows = analytics.value_table(con)
+    if not rows:
+        return ""
+    best = {}  # rows sorted by (category, per_unit) -> first per category is best value
+    for r in rows:
+        best.setdefault(r["category"], r["per_unit"])
+    body = "".join(
+        f"<tr><td>{html.escape(r['category'])}</td>"
+        f"<td>{'★ ' if r['per_unit'] == best[r['category']] else ''}{html.escape(r['name'])}</td>"
+        f"<td>₹{r['price']:,.0f}</td><td>{r['basis']}</td><td>{r['per_unit']:,.2f}</td></tr>"
+        for r in rows)
+    return ('<div class=card><h2>Value ranking <small>(lower = better; ★ best in class)</small></h2>'
+            '<table><tr><th>category</th><th>product</th><th>price</th>'
+            f'<th>basis</th><th>per-unit</th></tr>{body}</table></div>')
+
+
 def report(path="report.html"):
     con = db.connect()
     ts = con.execute("SELECT max(ts) FROM price").fetchone()[0]
@@ -117,7 +134,7 @@ def report(path="report.html"):
         'th{text-align:left;color:#999;font-weight:600}'
         'td,th{padding:.3em .4em;border-top:1px solid #333}a{color:#7ab7ff;text-decoration:none}'
         f'</style><h1>pc-tracker</h1><p>latest prices: {ts[:16]}</p>'
-        f'{_build_cards(con, ts)}{_analytics_table(con)}{_alerts_log(con)}')
+        f'{_build_cards(con, ts)}{_value_section(con)}{_analytics_table(con)}{_alerts_log(con)}')
     Path(path).write_text(doc, encoding="utf-8")
     con.close()
     print(f"wrote {path}")

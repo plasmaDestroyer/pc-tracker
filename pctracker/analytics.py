@@ -1,6 +1,7 @@
 """Per-product price metrics over the daily series: averages, all-time-low, z-score, trend.
 
 The daily series = cheapest in-stock price per product per day (across retailers)."""
+import json
 import statistics
 from datetime import date, timedelta
 
@@ -54,4 +55,30 @@ def all_metrics(con):
         m = metrics(con, pid)
         if m:
             out[name] = m
+    return out
+
+
+def value_table(con):
+    """Value ranking from current cheapest price / a spec metric. Lower per_unit = better.
+
+    gpu/cpu -> ₹ per perf-point (needs specs.perf); ram/ssd -> ₹/GB (needs capacity_gb).
+    perf is a relative score curated via docs/REFRESH-GUIDE.md. -> list sorted by
+    (category, per_unit); first row per category is the best value."""
+    out = []
+    for pid, name, cat, sj in con.execute(
+            "SELECT id, name, category, specs_json FROM products"):
+        m = metrics(con, pid)
+        if not m:
+            continue
+        specs = json.loads(sj or "{}")
+        price = m["current"]
+        if cat in ("gpu", "cpu") and specs.get("perf"):
+            basis, unit = "₹/perf-pt", price / specs["perf"]
+        elif specs.get("capacity_gb"):
+            basis, unit = "₹/GB", price / specs["capacity_gb"]
+        else:
+            continue
+        out.append({"category": cat, "name": name, "price": price,
+                    "basis": basis, "per_unit": round(unit, 2)})
+    out.sort(key=lambda r: (r["category"], r["per_unit"]))
     return out

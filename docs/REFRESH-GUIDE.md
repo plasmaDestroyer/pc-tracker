@@ -111,10 +111,10 @@ names** (consumed by `pctracker/compat.py`); include only the fields that apply:
 
 | category | required specs fields |
 |----------|-----------------------|
-| cpu    | `socket`, `ddr`, `tdp` |
+| cpu    | `socket`, `ddr`, `tdp`, `perf` (relative score, higher=faster; for ₹/perf value) |
 | mb     | `socket`, `ddr`, `form` (itx/matx/atx) |
 | ram    | `ddr`, `capacity_gb` |
-| gpu    | `tdp`, `length_mm` |
+| gpu    | `tdp`, `length_mm`, `perf` (relative score, higher=faster; for ₹/perf value) |
 | ssd    | `interface`, `capacity_gb` |
 | psu    | `watt`, `form` (atx/sfx) |
 | case   | `form`, `gpu_max_mm`, `cooler_max_mm`, `psu_form` |

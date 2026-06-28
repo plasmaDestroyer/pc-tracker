@@ -8,7 +8,8 @@ category = "cpu"
 brand = "AMD"
 all = ["ryzen 9 9900x"]
 not = ["laptop", "mini", "prebuilt", "custom pc"]
-specs = { socket = "AM5", tdp = 120, ddr = "DDR5" }
+# perf = relative score (higher=faster), seed; refresh via docs/REFRESH-GUIDE.md
+specs = { socket = "AM5", tdp = 120, ddr = "DDR5", perf = 100 }
 
 [[product]]
 name = "AMD Ryzen 7 9700X"
@@ -16,7 +17,7 @@ category = "cpu"
 brand = "AMD"
 all = ["ryzen 7 9700x"]
 not = ["laptop", "mini", "prebuilt", "custom pc"]
-specs = { socket = "AM5", tdp = 65, ddr = "DDR5" }
+specs = { socket = "AM5", tdp = 65, ddr = "DDR5", perf = 72 }
 
 [[product]]
 name = "GeForce RTX 5080"
@@ -24,7 +25,7 @@ category = "gpu"
 brand = "NVIDIA"
 all = ["rtx 5080"]
 not = ["laptop", "build", "prebuilt", "barebone", "custom pc"]
-specs = { tier = "5080", tdp = 360, length_mm = 330, pcie_8pin = 3 }
+specs = { tier = "5080", tdp = 360, length_mm = 330, pcie_8pin = 3, perf = 100 }
 
 [[product]]
 name = "GeForce RTX 5070"
@@ -32,7 +33,7 @@ category = "gpu"
 brand = "NVIDIA"
 all = ["rtx 5070"]
 not = ["5070 ti", "laptop", "build", "prebuilt", "barebone", "custom pc"]
-specs = { tier = "5070", tdp = 250, length_mm = 300, pcie_8pin = 2 }
+specs = { tier = "5070", tdp = 250, length_mm = 300, pcie_8pin = 2, perf = 60 }
 
 [[product]]
 name = "64GB DDR5 Kit"

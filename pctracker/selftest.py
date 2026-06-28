@@ -256,6 +256,17 @@ def _test_report_sections():
     assert "width:75.0%" in bar and "width:25.0%" in bar, bar
 
 
+def _test_value():
+    con = _mem()
+    con.executemany("INSERT INTO products(id,name,category,specs_json) VALUES(?,?,?,?)", [
+        (1, "GPU-A", "gpu", '{"perf": 100}'), (2, "RAM-X", "ram", '{"capacity_gb": 32}')])
+    con.executemany("INSERT INTO price_points(product_id,retailer_id,price,in_stock,ts) "
+                    "VALUES(?,?,?,?,?)", [(1, 1, 50000, 1, "2026-06-24"), (2, 1, 3200, 1, "2026-06-24")])
+    t = {r["name"]: r for r in analytics.value_table(con)}
+    assert t["GPU-A"]["basis"] == "₹/perf-pt" and t["GPU-A"]["per_unit"] == 500.0, t
+    assert t["RAM-X"]["basis"] == "₹/GB" and t["RAM-X"]["per_unit"] == 100.0, t
+
+
 def selftest():
     _test_net_retry()
     _test_adapters()
@@ -270,4 +281,5 @@ def selftest():
     _test_alert_dedup()
     _test_telegram_plain()
     _test_report_sections()
+    _test_value()
     print("ok")
