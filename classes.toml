@@ -36,3 +36,33 @@ products = ["32GB DDR5 Kit"]
 id = "ssd-2tb-nvme"
 category = "ssd"
 products = ["2TB NVMe SSD"]
+
+[[class]]
+id = "mb-b850-atx"
+category = "mb"
+products = ["Gigabyte B850 Eagle"]
+
+[[class]]
+id = "mb-b650-atx"
+category = "mb"
+products = ["Gigabyte B650 Eagle"]
+
+[[class]]
+id = "psu-850-atx"
+category = "psu"
+products = ["Corsair RM850e"]
+
+[[class]]
+id = "psu-650-atx"
+category = "psu"
+products = ["Corsair RM650e"]
+
+[[class]]
+id = "case-atx-air"
+category = "case"
+products = ["NZXT H5 Flow"]
+
+[[class]]
+id = "cooler-am5-high"
+category = "cooler"
+products = ["Deepcool AK620"]

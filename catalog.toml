@@ -57,3 +57,48 @@ brand = ""
 all = ["2tb", "nvme"]
 not = ["external", "portable"]
 specs = { interface = "NVMe", capacity_gb = 2048 }
+
+# --- specific models (distinctive keywords) so the compat solver has real specs ---
+[[product]]
+name = "Gigabyte B850 Eagle"
+category = "mb"
+brand = "Gigabyte"
+all = ["b850 eagle"]
+not = ["laptop"]
+specs = { socket = "AM5", ddr = "DDR5", form = "atx" }
+
+[[product]]
+name = "Gigabyte B650 Eagle"
+category = "mb"
+brand = "Gigabyte"
+all = ["b650 eagle"]
+not = ["laptop"]
+specs = { socket = "AM5", ddr = "DDR5", form = "atx" }
+
+[[product]]
+name = "Corsair RM850e"
+category = "psu"
+brand = "Corsair"
+all = ["rm850e"]
+specs = { watt = 850, form = "atx" }
+
+[[product]]
+name = "Corsair RM650e"
+category = "psu"
+brand = "Corsair"
+all = ["rm650e"]
+specs = { watt = 650, form = "atx" }
+
+[[product]]
+name = "NZXT H5 Flow"
+category = "case"
+brand = "NZXT"
+all = ["h5 flow"]
+specs = { form = "atx", gpu_max_mm = 365, cooler_max_mm = 165, psu_form = "atx" }
+
+[[product]]
+name = "Deepcool AK620"
+category = "cooler"
+brand = "Deepcool"
+all = ["ak620"]
+specs = { sockets = ["AM5", "AM4", "LGA1700", "LGA1851"], tdp = 260, height_mm = 162 }

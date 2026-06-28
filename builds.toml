@@ -23,6 +23,19 @@ not = ["sodimm", "laptop"]
 class = "ssd-2tb-nvme"
 all = ["2tb", "nvme"]
 not = ["external", "portable"]
+[builds.workstation.parts.mb]
+class = "mb-b850-atx"
+all = ["b850 eagle"]
+not = ["laptop"]
+[builds.workstation.parts.psu]
+class = "psu-850-atx"
+all = ["rm850e"]
+[builds.workstation.parts.case]
+class = "case-atx-air"
+all = ["h5 flow"]
+[builds.workstation.parts.cooler]
+class = "cooler-am5-high"
+all = ["ak620"]
 
 [builds.value]
 [builds.value.parts.cpu]
@@ -41,3 +54,16 @@ not = ["sodimm", "laptop"]
 class = "ssd-2tb-nvme"
 all = ["2tb", "nvme"]
 not = ["external", "portable"]
+[builds.value.parts.mb]
+class = "mb-b650-atx"
+all = ["b650 eagle"]
+not = ["laptop"]
+[builds.value.parts.psu]
+class = "psu-650-atx"
+all = ["rm650e"]
+[builds.value.parts.case]
+class = "case-atx-air"
+all = ["h5 flow"]
+[builds.value.parts.cooler]
+class = "cooler-am5-high"
+all = ["ak620"]
