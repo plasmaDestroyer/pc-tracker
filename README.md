@@ -60,7 +60,9 @@ dashboard/       optional Streamlit + Plotly app (pc-tracker[dash])
 
 Config: `catalog.toml` (canonical products + specs), `classes.toml` (component classes),
 `builds.toml` (desired builds; each part names a class + optional cheaper `alts`).
-Data lives in `prices.db`.
+Builds default to **TRACK** (show cost + cheapest-ever; buy signal comes from per-part
+alerts). Add `target = <rupees>` to a build for build-level BUY/WAIT and let the solver
+downgrade to `alts` when over that target. Data lives in `prices.db`.
 
 Adding a source: `probe` the store URL, paste the suggested entry into `SOURCES`
 (`core.py`), then `collect`. Bot-protected marketplaces (Amazon/Flipkart) use the optional

@@ -84,13 +84,14 @@ def _step(label, fn):
 
 
 def _run(send):
-    """Full daily pipeline: collect -> catalog -> snapshot -> notify -> report, with heartbeat."""
+    """Full daily pipeline: collect -> catalog -> snapshot -> notify -> report -> backup."""
     print(f"== pc-tracker run {datetime.now(timezone.utc).isoformat()} ==")
     _step("collect", lambda: core.collect())
     _step("catalog", _catalog)
     _step("snapshot", snapshot)
     _step("notify", lambda: _notify(send))
     _step("report", lambda: report())
+    _step("backup", _backup)  # history is the asset; one dated copy/day (backups/ gitignored)
     print("== run complete ==")
 
 
