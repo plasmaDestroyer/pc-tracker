@@ -174,6 +174,24 @@ def _m(current, ma30, atl, z=0.0):
             "all_time_low": atl, "z_score": z}
 
 
+def _test_solver_alts():
+    con = _mem()
+    con.execute("INSERT INTO retailers(id,name,base_url,trust_score) VALUES(1,'r','u',50)")
+    con.executemany("INSERT INTO products(id,name,category,specs_json) VALUES(?,?,?,?)",
+                    [(1, "GPU-hi", "gpu", "{}"), (2, "GPU-lo", "gpu", "{}")])
+    con.executemany("INSERT INTO price_points(product_id,retailer_id,price,in_stock,ts) "
+                    "VALUES(?,?,?,?,?)", [(1, 1, 100, 1, "2026-06-24"), (2, 1, 40, 1, "2026-06-24")])
+    classes = {"g-hi": {"category": "gpu", "products": ["GPU-hi"]},
+               "g-lo": {"category": "gpu", "products": ["GPU-lo"]}}
+    part = {"class": "g-hi", "alts": ["g-lo"]}
+    # primary within budget -> keep primary, no downgrade
+    r = solver.solve(con, {"target": 150, "parts": {"gpu": part}}, classes)
+    assert r["picks"]["gpu"]["name"] == "GPU-hi" and not r["downgraded"], r
+    # primary over budget -> downgrade to cheaper alt
+    r2 = solver.solve(con, {"target": 50, "parts": {"gpu": part}}, classes)
+    assert r2["picks"]["gpu"]["name"] == "GPU-lo" and "gpu" in r2["downgraded"], r2
+
+
 def _test_alert_heuristics():
     assert alerts.classify(_m(100, 120, 100))[0] == "BUY", "at all-time low -> BUY"
     assert alerts.classify(_m(80, 100, 70))[0] == "BUY", "20% below avg -> BUY"
@@ -243,6 +261,7 @@ def selftest():
     _test_catalog_and_analytics()
     _test_compat()
     _test_solver()
+    _test_solver_alts()
     _test_alert_heuristics()
     _test_alert_dedup()
     _test_telegram_plain()

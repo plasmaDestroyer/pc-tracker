@@ -30,9 +30,12 @@ def _cheapest(con, product_id):
     ).fetchone()
 
 
-def _candidates(con, meta, classes, part):
-    """Price-sorted candidate products for one slot, across its primary + alt classes."""
-    class_ids = [part["class"], *part.get("alts", [])] if part.get("class") else []
+def _candidates(con, meta, classes, part, use_alts):
+    """Price-sorted candidate products for one slot. Alt classes only when use_alts."""
+    if not part.get("class"):
+        class_ids = []
+    else:
+        class_ids = [part["class"]] + (part.get("alts", []) if use_alts else [])
     cands = []
     for rank, cid in enumerate(class_ids):
         for pname in classes.get(cid, {}).get("products", []):
@@ -48,12 +51,11 @@ def _candidates(con, meta, classes, part):
     return cands
 
 
-def solve(con, build, classes):
-    """Solve one build. -> {total, status, picks, missing, downgraded}."""
-    meta = _products_meta(con)
+def _attempt(con, meta, classes, build, use_alts):
+    """Solve once with alts on/off. -> {total, status, picks, missing, downgraded}."""
     slots, missing = [], []
     for slot, part in build["parts"].items():
-        cands = _candidates(con, meta, classes, part)
+        cands = _candidates(con, meta, classes, part, use_alts)
         (slots if cands else missing).append((slot, cands) if cands else slot)
 
     # cheapest-remaining lower bound for branch-and-bound pruning
@@ -94,3 +96,20 @@ def solve(con, build, classes):
               "BUY" if target and best["total"] <= target else "WAIT")
     return {"total": best["total"], "status": status, "picks": picks,
             "missing": missing, "downgraded": downgraded}
+
+
+def solve(con, build, classes):
+    """Prefer the primary class; fall back to cheaper `alts` only if the primary build is
+    infeasible, incomplete, or over target. -> same shape as _attempt."""
+    meta = _products_meta(con)
+    primary = _attempt(con, meta, classes, build, use_alts=False)
+    target = build.get("target")
+    if (primary["status"] != "INFEASIBLE" and not primary["missing"]
+            and (not target or primary["total"] <= target)):
+        return primary  # primary build works within budget -> no downgrade
+    full = _attempt(con, meta, classes, build, use_alts=True)
+    better = full["status"] != "INFEASIBLE" and (
+        primary["status"] == "INFEASIBLE"
+        or len(full["missing"]) < len(primary["missing"])
+        or full["total"] < primary["total"])
+    return full if better else primary
