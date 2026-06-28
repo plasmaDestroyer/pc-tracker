@@ -190,6 +190,10 @@ def _test_solver_alts():
     # primary over budget -> downgrade to cheaper alt
     r2 = solver.solve(con, {"target": 50, "parts": {"gpu": part}}, classes)
     assert r2["picks"]["gpu"]["name"] == "GPU-lo" and "gpu" in r2["downgraded"], r2
+    # no target -> TRACK, keep primary, never downgrade
+    r3 = solver.solve(con, {"parts": {"gpu": part}}, classes)
+    assert r3["status"] == "TRACK" and r3["picks"]["gpu"]["name"] == "GPU-hi", r3
+    assert not r3["downgraded"], r3
 
 
 def _test_alert_heuristics():

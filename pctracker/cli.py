@@ -42,8 +42,8 @@ def _solve():
     cls = classes.load_classes()
     for name, build in load_builds().items():
         r = solver.solve(con, build, cls)
-        tgt = f"{build['target']:,.0f}" if build.get("target") else "-"
-        print(f"\n{name}: ₹{r['total']:,.0f} / target ₹{tgt}  {r['status']}")
+        tgt = f" / target ₹{build['target']:,.0f}" if build.get("target") else ""
+        print(f"\n{name}: ₹{r['total']:,.0f}{tgt}  {r['status']}")
         for slot, p in r["picks"].items():
             tag = "  ↓ downgraded" if slot in r["downgraded"] else ""
             print(f"  {slot:4} ₹{p['price']:>9,.0f}  {p['name']}  [{p['class']}]{tag}")

@@ -93,7 +93,7 @@ def _attempt(con, meta, classes, build, use_alts):
     downgraded = [s for s, c in best["picks"].items() if c["rank"] > 0]
     target = build.get("target")
     status = ("INCOMPLETE" if missing else
-              "BUY" if target and best["total"] <= target else "WAIT")
+              "TRACK" if not target else "BUY" if best["total"] <= target else "WAIT")
     return {"total": best["total"], "status": status, "picks": picks,
             "missing": missing, "downgraded": downgraded}
 

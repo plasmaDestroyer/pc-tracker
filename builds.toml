@@ -4,7 +4,8 @@
 # ponytail: crude keyword match; eyeball picks and tune kw if it grabs the wrong SKU.
 
 [builds.workstation]
-target = 195000
+# no target: buy signal comes from per-part alerts (all-time-low / below-30d-avg),
+# not a build-price cap. Add `target = <rupees>` to get build-level BUY/WAIT.
 [builds.workstation.parts.cpu]
 class = "cpu-high-am5"
 all = ["ryzen 9 9900x"]
@@ -24,7 +25,6 @@ all = ["2tb", "nvme"]
 not = ["external", "portable"]
 
 [builds.value]
-target = 130000
 [builds.value.parts.cpu]
 class = "cpu-mid-am5"
 all = ["ryzen 7 9700x"]

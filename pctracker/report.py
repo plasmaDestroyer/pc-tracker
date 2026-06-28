@@ -9,7 +9,7 @@ from pathlib import Path
 from . import analytics, catalog, db
 from .builds import eval_build, load_builds
 
-COLOR = {"BUY": "#2b8a3e", "WAIT": "#e8a317", "INCOMPLETE": "#888"}
+COLOR = {"BUY": "#2b8a3e", "WAIT": "#e8a317", "INCOMPLETE": "#888", "TRACK": "#4c9aff"}
 _BAR = ["#4c9aff", "#9f7aea", "#2b8a3e", "#e8a317", "#e06c75", "#56b6c2", "#888"]
 
 
@@ -53,11 +53,11 @@ def _build_cards(con, ts):
             for k, p in picks.items())
         rows += "".join(
             f"<tr><td>{html.escape(k)}</td><td colspan=3>— no match</td></tr>" for k in missing)
-        tgt = f"₹{target:,.0f}" if target else "—"
+        tgt = f"target ₹{target:,.0f} · " if target else ""
         cards.append(
             f'<div class=card><h2>{html.escape(name)} '
             f'<span class=badge style="background:{COLOR[status]}">{status}</span></h2>'
-            f'<p class=big>₹{total:,.0f} <small>/ target {tgt} · cheapest ever ₹{low:,.0f}</small></p>'
+            f'<p class=big>₹{total:,.0f} <small>{tgt}cheapest ever ₹{low:,.0f}</small></p>'
             f'{_breakdown_bar(picks, total)}{_spark(hist)}<table>{rows}</table></div>')
     return "".join(cards)
 

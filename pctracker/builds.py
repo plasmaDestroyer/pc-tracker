@@ -41,7 +41,9 @@ def eval_build(con, ts, b):
                        "sku": row[3], "url": row[4]}
         total += row[1]
     target = b.get("target")
-    status = "INCOMPLETE" if missing else ("BUY" if target and total <= target else "WAIT")
+    # no target -> TRACK (neutral): buy signals come from per-part alerts, not a build cap
+    status = ("INCOMPLETE" if missing else
+              "TRACK" if not target else "BUY" if total <= target else "WAIT")
     return total, target, status, picks, missing
 
 
@@ -57,8 +59,8 @@ def snapshot():
         con.execute("INSERT INTO build_snapshot VALUES(?,?,?,?,?,?)",
                     (snap, name, total, target, status,
                      json.dumps({"picks": picks, "missing": missing})))
-        tgt = f"{target:,.0f}" if target else "-"
-        print(f"\n{name}: ₹{total:,.0f} / target ₹{tgt}  {status}")
+        tgt = f" / target ₹{target:,.0f}" if target else ""
+        print(f"\n{name}: ₹{total:,.0f}{tgt}  {status}")
         for part, p in picks.items():
             print(f"  {part:4} ₹{p['price']:>9,.0f}  {p['name'][:60]}")
         for part in missing:
