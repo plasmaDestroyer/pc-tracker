@@ -25,8 +25,8 @@ all = ["2tb", "nvme"]
 not = ["external", "portable"]
 [builds.workstation.parts.mb]
 class = "mb-b850-atx"
-all = ["b850 eagle"]
-not = ["laptop"]
+all = ["b850"]
+not = ["b850m", "micro", "matx", "m-atx", "itx", "mini", "smps", "power supply", "cabinet", "laptop", "combo", "cooler", "processor", "ryzen", "core i", "bundle", "watt", "80 plus"]
 [builds.workstation.parts.psu]
 class = "psu-850-atx"
 all = ["rm850e"]
@@ -56,8 +56,8 @@ all = ["2tb", "nvme"]
 not = ["external", "portable"]
 [builds.value.parts.mb]
 class = "mb-b650-atx"
-all = ["b650 eagle"]
-not = ["laptop"]
+all = ["b650"]
+not = ["b650m", "micro", "matx", "m-atx", "itx", "mini", "smps", "power supply", "cabinet", "laptop", "combo", "cooler", "processor", "ryzen", "core i", "bundle", "watt", "80 plus"]
 [builds.value.parts.psu]
 class = "psu-650-atx"
 all = ["rm650e"]

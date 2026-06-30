@@ -40,12 +40,12 @@ products = ["2TB NVMe SSD"]
 [[class]]
 id = "mb-b850-atx"
 category = "mb"
-products = ["Gigabyte B850 Eagle"]
+products = ["B850 ATX Motherboard"]
 
 [[class]]
 id = "mb-b650-atx"
 category = "mb"
-products = ["Gigabyte B650 Eagle"]
+products = ["B650 ATX Motherboard"]
 
 [[class]]
 id = "psu-850-atx"

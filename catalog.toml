@@ -60,20 +60,22 @@ not = ["external", "portable"]
 specs = { interface = "NVMe", capacity_gb = 2048 }
 
 # --- specific models (distinctive keywords) so the compat solver has real specs ---
+# ponytail: match any in-stock B850/B650 ATX board (single-model pins go OOS -> INCOMPLETE).
+# guards drop micro-ATX (b850m/b650m), PSUs (smps/power supply), cabinets, combos.
 [[product]]
-name = "Gigabyte B850 Eagle"
+name = "B850 ATX Motherboard"
 category = "mb"
-brand = "Gigabyte"
-all = ["b850 eagle"]
-not = ["laptop"]
+brand = ""
+all = ["b850"]
+not = ["b850m", "micro", "matx", "m-atx", "itx", "mini", "smps", "power supply", "cabinet", "laptop", "combo", "cooler", "processor", "ryzen", "core i", "bundle", "watt", "80 plus"]
 specs = { socket = "AM5", ddr = "DDR5", form = "atx" }
 
 [[product]]
-name = "Gigabyte B650 Eagle"
+name = "B650 ATX Motherboard"
 category = "mb"
-brand = "Gigabyte"
-all = ["b650 eagle"]
-not = ["laptop"]
+brand = ""
+all = ["b650"]
+not = ["b650m", "micro", "matx", "m-atx", "itx", "mini", "smps", "power supply", "cabinet", "laptop", "combo", "cooler", "processor", "ryzen", "core i", "bundle", "watt", "80 plus"]
 specs = { socket = "AM5", ddr = "DDR5", form = "atx" }
 
 [[product]]
