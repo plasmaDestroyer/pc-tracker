@@ -3,4 +3,5 @@ report.html
 backups/
 run.log
 deploy/pctracker.env
+demos/
 __pycache__/

@@ -246,14 +246,15 @@ def _test_report_sections():
     con.executemany("INSERT INTO price_points(product_id,retailer_id,price,in_stock,ts) "
                     "VALUES(?,?,?,?,?)",
                     [(1, 1, 130000, 1, "2026-06-23"), (1, 1, 120000, 1, "2026-06-24")])
-    tbl = report_mod._analytics_table(con)
-    assert "RTX 5080" in tbl and "<svg" in tbl, tbl[:200]
+    prods = report_mod._products(con)
+    mcache = {p["id"]: analytics.metrics(con, p["id"]) for p in prods.values()}
+    mv = report_mod._movement(con, prods, mcache)
+    assert "RTX 5080" in mv and "<svg" in mv, mv[:200]
     # alerts log escapes untrusted item ids
-    con.execute("INSERT INTO alerts VALUES('product','<b>x',' BUY',1.0,'2026-06-24')")
-    assert "&lt;b&gt;x" in report_mod._alerts_log(con), "alert item id not escaped"
-    # breakdown bar widths sum from real picks
-    bar = report_mod._breakdown_bar({"gpu": {"price": 75}, "cpu": {"price": 25}}, 100)
-    assert "width:75.0%" in bar and "width:25.0%" in bar, bar
+    con.execute("INSERT INTO alerts VALUES('product','<b>x','BUY',1.0,'2026-06-24')")
+    assert "&lt;b&gt;x" in report_mod._alerts(con), "alert item id not escaped"
+    # buy links scheme-checked: javascript: url is dropped
+    assert report_mod._link("javascript:alert(1)", "x") == '<a href="#" target="_blank" rel="noopener">x</a>'
 
 
 def _test_value():
