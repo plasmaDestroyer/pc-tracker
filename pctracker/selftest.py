@@ -9,7 +9,7 @@ from datetime import date
 from . import alerts, analytics, catalog, compat, core, net, solver
 from .adapters.shopify import shopify
 from .adapters.woocommerce import woocommerce
-from .builds import match_part
+from .builds import match_any, match_part
 from .db import _DDL
 from . import report as report_mod
 from .report import _safe_url
@@ -64,6 +64,13 @@ def _test_match_part():
     ])
     m = match_part(con, "T", {"all": ["5080"], "not": ["ti", "build"]})
     assert m and m[1] == 100 and m[3] == "a", m
+    # `any` OR-list: picks cheapest in-stock across acceptable models (one OOS is fine)
+    con.executemany("INSERT INTO price VALUES(?,?,?,?,?,?,?)", [
+        ("T", "r", "p1", "Corsair RM650e PSU", 9000, 0, "u"),   # preferred but OOS
+        ("T", "r", "p2", "MSI MAG A750GL PSU", 8200, 1, "u"),   # in stock
+    ])
+    a = match_any(con, "T", {"any": [{"all": ["rm650e"]}, {"all": ["mag a750"]}]})
+    assert a and a[1] == 8200 and a[3] == "p2", a
 
 
 def _test_catalog_match():

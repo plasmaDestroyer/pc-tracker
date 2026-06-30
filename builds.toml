@@ -29,7 +29,9 @@ all = ["b850"]
 not = ["b850m", "micro", "matx", "m-atx", "itx", "mini", "smps", "power supply", "cabinet", "laptop", "combo", "cooler", "processor", "ryzen", "core i", "bundle", "watt", "80 plus"]
 [builds.workstation.parts.psu]
 class = "psu-850-atx"
-all = ["rm850e"]
+# any good 850W Gold ATX unit in stock (OR list — resilient to one model going OOS).
+# Gold-specific tokens (a850gl, *gold) so a cheaper Bronze unit can't sneak in.
+any = [ { all = ["rm850e"] }, { all = ["a850gl"] }, { all = ["mwe 850 gold"] }, { all = ["focus gx-850"] }, { all = ["gf3 850"] } ]
 [builds.workstation.parts.case]
 class = "case-atx-air"
 all = ["h5 flow"]
@@ -60,7 +62,9 @@ all = ["b650"]
 not = ["b650m", "micro", "matx", "m-atx", "itx", "mini", "smps", "power supply", "cabinet", "laptop", "combo", "cooler", "processor", "ryzen", "core i", "bundle", "watt", "80 plus"]
 [builds.value.parts.psu]
 class = "psu-650-atx"
-all = ["rm650e"]
+# any good 650-750W Gold ATX unit in stock (OR list — resilient to one model going OOS).
+# Gold-specific tokens (a*gl, *gold) so a cheaper Bronze unit can't sneak in.
+any = [ { all = ["rm650e"] }, { all = ["rm750e"] }, { all = ["a650gl"] }, { all = ["a750gl"] }, { all = ["mwe 650 gold"] }, { all = ["mwe 750 gold"] }, { all = ["focus gx-650"] }, { all = ["focus gx-750"] } ]
 [builds.value.parts.case]
 class = "case-atx-air"
 all = ["h5 flow"]

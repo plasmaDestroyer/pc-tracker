@@ -29,11 +29,21 @@ def match_part(con, ts, spec):
     return con.execute(sql, params).fetchone()
 
 
+def match_any(con, ts, spec):
+    """Cheapest listing matching `spec`. Supports `any` = list of {all,not} sub-specs
+    (OR across acceptable models, e.g. several good PSUs) so one model going out of
+    stock doesn't break the slot. -> row or None."""
+    if spec.get("any"):
+        cands = [c for c in (match_part(con, ts, s) for s in spec["any"]) if c]
+        return min(cands, key=lambda r: r[1]) if cands else None
+    return match_part(con, ts, spec)
+
+
 def eval_build(con, ts, b):
     """-> (total, target, status, picks, missing) for build `b` at price `ts`."""
     picks, total, missing = {}, 0.0, []
     for part, spec in b["parts"].items():
-        row = match_part(con, ts, spec)
+        row = match_any(con, ts, spec)
         if not row:
             missing.append(part)
             continue
