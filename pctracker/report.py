@@ -292,21 +292,36 @@ _GLOSSARY = (
     '</dl></div>')
 
 _CSS = """
-:root{--base:#0B1220;--panel:#111A2B;--panel2:#16223A;--border:#1E2B42;--text:#DDE6F2;
---muted:#7E8DA6;--dim:#56678A;--gain:#34D399;--loss:#FB7185;--accent:#6366F1;--accent2:#22D3EE;--amber:#E8B14B}
+/* T1 Obsidian (default) */
+:root{--base:#06080C;--panel:#0C1018;--panel2:#121826;--border:#161C28;--rail:#19202E;
+--tickbg:#04060A;--text:#E6ECF5;--muted:#7C879B;--dim:#4E5567;--gain:#34D399;--loss:#FB7185;
+--accent:#22D3EE;--accent2:#22D3EE;--amber:#E0B354}
+/* T2 Graphite — warm copper on charcoal */
+[data-theme="graphite"]{--base:#08080A;--panel:#101013;--panel2:#17171C;--border:#1D1D22;--rail:#222227;
+--tickbg:#050506;--text:#ECE8E3;--muted:#928B82;--dim:#5D564E;--gain:#5BBF8A;--loss:#E07A6B;
+--accent:#E0915A;--accent2:#E0915A;--amber:#E0915A}
+/* T3 Nebula — violet glow on deep indigo */
+[data-theme="nebula"]{--base:#070611;--panel:#0E0C1B;--panel2:#16122A;--border:#1C1830;--rail:#221D39;
+--tickbg:#05040D;--text:#E9E6F7;--muted:#8A83A6;--dim:#564F70;--gain:#34D399;--loss:#FB7185;
+--accent:#8B7CF6;--accent2:#8B7CF6;--amber:#C9A8FF}
+[data-theme="nebula"] body{background-image:radial-gradient(circle at 82% -18%,#160F38 0,transparent 55%);background-attachment:fixed}
 *{box-sizing:border-box}
 body{margin:0;background:var(--base);color:var(--text);font-family:Inter,system-ui,sans-serif;line-height:1.5}
 .mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
 .wrap{max-width:1280px;margin:0 auto;padding:0 28px 90px}
 a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
-.tickerbar{background:#070C16;border-bottom:1px solid var(--border);overflow:hidden;white-space:nowrap}
+.tickerbar{background:var(--tickbg);border-bottom:1px solid var(--border);overflow:hidden;white-space:nowrap}
 .tick{display:inline-block;padding:8px 0;animation:scroll 40s linear infinite}
 @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.tick{animation:none;white-space:normal;padding:8px 20px}}
 .tick span{font-family:"IBM Plex Mono";font-size:12px;margin:0 20px;color:var(--muted)}
 .tick b{color:var(--text);font-weight:600;margin-right:7px}.tick .g{color:var(--gain)}.tick .l{color:var(--loss)}
 .hbar{display:flex;align-items:center;gap:14px;padding:20px 0 4px;flex-wrap:wrap}
-.brand{font-family:Archivo;font-weight:800;font-size:21px}.brand b{color:var(--accent2)}
+.brand{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:19px;letter-spacing:-.01em;color:var(--text)}
+.brand .cur{display:inline-block;width:10px;height:16px;background:var(--accent2);margin-left:3px;vertical-align:-2px;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.brand .cur{animation:none}}
+.themebtn{font-family:"IBM Plex Mono";font-size:11px;color:var(--muted);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:5px 10px;cursor:pointer}
+.themebtn:hover{border-color:var(--accent2);color:var(--text)}
 .tag{font-family:"IBM Plex Mono";font-size:10px;color:var(--dim);border:1px solid var(--border);padding:3px 7px;border-radius:5px;text-transform:uppercase;letter-spacing:.07em}
 .hbar .meta{margin-left:auto;color:var(--muted);font-size:12px;text-align:right}
 .stat-strip{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 4px;padding:14px 18px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
@@ -325,10 +340,10 @@ h1.section{font-family:Archivo;font-weight:700;font-size:12px;letter-spacing:.14
 .call.hold{color:var(--accent2)}.call.buy{color:var(--gain)}.call.wait{color:var(--amber)}
 .reason{font-size:13px;margin:0 0 14px}.reason b{color:var(--text)}.reason.hold{color:var(--muted)}
 .conv .lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px}
-.seg{display:flex;gap:3px}.seg i{flex:1;height:7px;border-radius:2px;background:#1c2942}
+.seg{display:flex;gap:3px}.seg i{flex:1;height:7px;border-radius:2px;background:var(--rail)}
 .seg i.on{background:var(--accent)}.seg i.on.b{background:var(--gain)}
 .range{position:relative;height:34px;margin:16px 0 2px}
-.range .ax{position:absolute;top:20px;left:0;right:0;height:6px;border-radius:4px;background:linear-gradient(90deg,#16324a,#1e3a55)}
+.range .ax{position:absolute;top:20px;left:0;right:0;height:6px;border-radius:4px;background:linear-gradient(90deg,var(--rail),var(--panel2))}
 .range .now{position:absolute;top:14px;width:3px;height:18px;background:var(--accent2);border-radius:2px;transform:translateX(-50%);box-shadow:0 0 0 3px var(--panel)}
 .range .now::after{content:attr(data-l);position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-family:"IBM Plex Mono";font-size:10px;color:var(--accent2);white-space:nowrap}
 .range .lo,.range .hi{position:absolute;top:27px;font-family:"IBM Plex Mono";font-size:10px;color:var(--muted)}
@@ -338,7 +353,7 @@ h1.section{font-family:Archivo;font-weight:700;font-size:12px;letter-spacing:.14
 .ptbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:14px}
 .ptbl th{text-align:right;color:var(--dim);font-weight:600;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;padding:0 0 7px;border-bottom:1px solid var(--border)}
 .ptbl th:first-child,.ptbl th:nth-child(2),.ptbl th:nth-child(3){text-align:left}
-.ptbl td{padding:8px 0;border-bottom:1px dotted #1b2740;font-family:"IBM Plex Mono";text-align:right;white-space:nowrap}
+.ptbl td{padding:8px 0;border-bottom:1px dotted var(--rail);font-family:"IBM Plex Mono";text-align:right;white-space:nowrap}
 .ptbl td.slot{font-family:Archivo;font-weight:700;font-size:10px;letter-spacing:.08em;color:var(--amber);text-align:left}
 .ptbl td.nm{font-family:Inter;text-align:left;white-space:normal}.ptbl td.nm small{color:var(--muted);display:block;font-size:10.5px}
 .ptbl td.sup{font-family:Inter;text-align:left}.trust{color:var(--dim);font-size:9px}
@@ -349,11 +364,11 @@ h1.section{font-family:Archivo;font-weight:700;font-size:12px;letter-spacing:.14
 .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .tbl th{text-align:right;color:var(--dim);font-weight:600;font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:13px 0 8px}
 .tbl th:first-child{text-align:left}
-.tbl td{padding:9px 0;border-top:1px solid #182338;font-family:"IBM Plex Mono";text-align:right;white-space:nowrap}
+.tbl td{padding:9px 0;border-top:1px solid var(--rail);font-family:"IBM Plex Mono";text-align:right;white-space:nowrap}
 .tbl td:first-child{font-family:Inter;text-align:left}
 .best{font-family:"IBM Plex Mono";font-size:9.5px;padding:2px 6px;border-radius:4px;background:rgba(52,211,153,.13);color:var(--gain)}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.cols{grid-template-columns:1fr}}
-.alist .a{display:flex;gap:11px;align-items:center;padding:9px 0;border-top:1px solid #182338;font-size:13px}
+.alist .a{display:flex;gap:11px;align-items:center;padding:9px 0;border-top:1px solid var(--rail);font-size:13px}
 .alist .a:first-child{border-top:0}
 .amk{font-family:Archivo;font-weight:700;font-size:10px;letter-spacing:.06em;padding:2px 7px;border-radius:4px}
 .amk.buy{color:var(--gain);background:rgba(52,211,153,.13)}.amk.wait{color:var(--amber);background:rgba(232,177,75,.13)}
@@ -366,14 +381,36 @@ h1.section{font-family:Archivo;font-weight:700;font-size:12px;letter-spacing:.14
 .foot{color:var(--dim);font-size:11px;margin-top:26px;text-align:center}
 """
 
+# favicon = logo A (bracket chip: [ ] enclosing a silicon-die grid), inline SVG data URI
+_FAVICON = ("data:image/svg+xml,"
+            "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
+            "%3Cg fill='%2322D3EE'%3E"
+            "%3Cpath d='M3 4h5v3H6v18h2v3H3z'/%3E%3Cpath d='M29 4h-5v3h2v18h-2v3h5z'/%3E"
+            "%3Crect x='11' y='11' width='3.4' height='3.4'/%3E%3Crect x='17' y='11' width='3.4' height='3.4'/%3E"
+            "%3Crect x='11' y='17' width='3.4' height='3.4'/%3E%3Crect x='17' y='17' width='3.4' height='3.4'/%3E"
+            "%3C/g%3E%3C/svg%3E")
+
+# runs before paint -> no theme flash. Cycles Obsidian -> Graphite -> Nebula.
+_THEME_JS = (
+    "const T=['obsidian','graphite','nebula'];"
+    "function applyTheme(t){if(t==='obsidian')delete document.documentElement.dataset.theme;"
+    "else document.documentElement.dataset.theme=t;"
+    "try{localStorage.setItem('pct-theme',t)}catch(e){}}"
+    "applyTheme((()=>{try{return localStorage.getItem('pct-theme')}catch(e){return null}})()||'obsidian');"
+    "function cycleTheme(){const c=document.documentElement.dataset.theme||'obsidian';"
+    "const n=T[(T.indexOf(c)+1)%T.length];applyTheme(n);"
+    "const b=document.getElementById('themebtn');if(b)b.textContent='theme: '+n;}")
+
 _HEAD = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width, initial-scale=1">'
          '<title>pc-tracker</title>'
+         f'<link rel="icon" href="{_FAVICON}">'
          '<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&'
          'family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">'
-         f'<style>{_CSS}</style></head><body>')
+         f'<style>{_CSS}</style>'
+         f'<script>{_THEME_JS}</script></head><body>')
 
 
 def report(path="report.html"):
@@ -399,8 +436,9 @@ def report(path="report.html"):
     doc = (
         _HEAD
         + _ticker(con, prods, mcache)
-        + '<div class="wrap"><div class="hbar"><span class="brand">pc<b>tracker</b></span>'
+        + '<div class="wrap"><div class="hbar"><span class="brand">pc_tracker<span class="cur"></span></span>'
         '<span class="tag">build desk</span>'
+        '<button id="themebtn" class="themebtn" onclick="cycleTheme()">theme</button>'
         f'<span class="meta">Updated {html.escape(ts[:16])} · prices in ₹ · drop = good (green)</span></div>'
         f'<div class="stat-strip">{kpis}</div>'
         '<div class="howto">📊 <b>How to read this:</b> each build shows its cheapest buildable '
@@ -418,7 +456,9 @@ def report(path="report.html"):
         + '</div></div>'
         + _GLOSSARY
         + f'<p class="foot">pc-tracker · {len(ret)} Indian retailers · history deepens daily · '
-        'perf scores curated via part-refresh guide</p></div></body></html>')
+        'perf scores curated via part-refresh guide</p></div>'
+        "<script>document.getElementById('themebtn').textContent='theme: '"
+        "+(document.documentElement.dataset.theme||'obsidian')</script></body></html>")
 
     Path(path).write_text(doc, encoding="utf-8")
     con.close()
