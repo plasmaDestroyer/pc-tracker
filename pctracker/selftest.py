@@ -78,8 +78,11 @@ def _test_catalog_match():
     r, conf = catalog.best_match("MSI GeForce RTX 5080 Gaming Trio 16GB", rules)
     assert r and r["name"] == "GeForce RTX 5080", r
     assert 0 < conf <= 1, conf
-    r2, _ = catalog.best_match("GeForce RTX 5070 Ti Gaming", rules)
-    assert r2 is None, "5070 Ti must not match the 5070 (not-keyword)"
+    # 5070 Ti maps to its own product, never to the plain 5070 (5070's not-keyword)
+    r2, _ = catalog.best_match("Gigabyte GeForce RTX 5070 Ti Gaming OC", rules)
+    assert r2 and r2["name"] == "GeForce RTX 5070 Ti", r2
+    r2b, _ = catalog.best_match("Zotac GeForce RTX 5070 Twin 12GB", rules)
+    assert r2b and r2b["name"] == "GeForce RTX 5070", r2b
     r3, _ = catalog.best_match("Some random keyboard", rules)
     assert r3 is None, r3
 

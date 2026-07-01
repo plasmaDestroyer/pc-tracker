@@ -12,7 +12,7 @@ all = ["ryzen 9 9900x"]
 not = ["laptop", "mini", "prebuilt", "custom pc"]
 [builds.workstation.parts.gpu]
 class = "gpu-5080"
-alts = ["gpu-5070"]
+alts = ["gpu-5070ti", "gpu-5070"]
 all = ["rtx 5080"]
 not = ["laptop", "build", "prebuilt", "barebone", "custom pc"]
 [builds.workstation.parts.ram]

@@ -18,6 +18,11 @@ category = "gpu"
 products = ["GeForce RTX 5080"]
 
 [[class]]
+id = "gpu-5070ti"
+category = "gpu"
+products = ["GeForce RTX 5070 Ti"]
+
+[[class]]
 id = "gpu-5070"
 category = "gpu"
 products = ["GeForce RTX 5070"]

@@ -36,6 +36,15 @@ not = ["5070 ti", "laptop", "build", "prebuilt", "barebone", "custom pc"]
 specs = { tier = "5070", tdp = 250, length_mm = 300, pcie_8pin = 2, perf = 60 }
 
 [[product]]
+name = "GeForce RTX 5070 Ti"
+category = "gpu"
+brand = "NVIDIA"
+all = ["rtx 5070 ti"]
+not = ["laptop", "build", "prebuilt", "barebone", "custom pc"]
+# 16GB VRAM (vs 5070's 12GB) — ages better for the VRAM-first priority. perf is a seed.
+specs = { tier = "5070ti", tdp = 300, length_mm = 300, pcie_8pin = 2, perf = 78 }
+
+[[product]]
 name = "64GB DDR5 Kit"
 category = "ram"
 brand = ""
