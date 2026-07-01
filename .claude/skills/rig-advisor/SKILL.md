@@ -97,6 +97,10 @@ End with a short, ordered **Do next** list: e.g. "1) Buy the 2TB SSD now (all-ti
 - **₹/perf & ₹/GB** (value ranking): lower = more capability per rupee. The ★ item is
   the best value in its class *right now*. A pricier part is only worth it if the buyer
   needs the tier (e.g. VRAM headroom, a target FPS) — tie back to PROFILE.
+  - ⚠ The GPU/CPU `perf` scores in `catalog.toml` may be rough **seeds**. Before you
+    lean on ₹/perf, sanity-check them against real benchmarks (TechPowerUp / Tom's
+    hierarchy). If they look off, refresh the `perf =` values per `docs/REFRESH-GUIDE.md`
+    (research → propose the catalog edit → user applies) so the ranking is trustworthy.
 - **Is a price a real deal?** Treat as a genuine deal when any hold: at/near **all-time
   low**, **≳8% below the 30-day average**, or **z-score ≤ −1** (unusually cheap for its
   own history). One-day dips that don't clear these = noise.

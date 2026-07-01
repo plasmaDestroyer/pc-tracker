@@ -68,6 +68,12 @@ Prefer primary/maintained sources. Note the source URL + date next to each pick.
 - **In stock locally**: only propose models that actually appear in `prices.db`
   (Section 4) — otherwise the tracker can't price them. If a clearly-better part isn't
   stocked at our sources, note it as a comment but don't add it.
+- **Perf scores (GPU/CPU `perf` spec)**: these drive the ₹/perf value ranking and are
+  currently rough seeds. Set them to a **real relative-performance number** from
+  TechPowerUp's "Relative Performance" or Tom's GPU/CPU hierarchy, on one consistent
+  scale per category (e.g. the build's flagship = 100, others scaled to it; rasterised
+  gaming perf for GPUs, multi-core for CPUs unless the buyer is gaming-first). Always
+  refresh `perf` when you touch a GPU/CPU, and cite the source + date.
 
 ### Matching pitfalls (IMPORTANT — learned the hard way)
 Listings are matched by lowercase substring (`all` must all appear, `not` none).
