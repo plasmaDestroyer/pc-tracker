@@ -7,8 +7,10 @@ from datetime import datetime, timezone
 from . import alerts, catalog, classes, core, db, discover, solver
 from .core import DB, ROOT
 from .builds import load_builds, snapshot
+from .laptops import collect_laptops
 from .report import report
 from .selftest import selftest
+from .serve import serve
 
 
 def _catalog():
@@ -87,6 +89,7 @@ def _run(send):
     """Full daily pipeline: collect -> catalog -> snapshot -> notify -> report -> backup."""
     print(f"== pc-tracker run {datetime.now(timezone.utc).isoformat()} ==")
     _step("collect", lambda: core.collect())
+    _step("laptops", collect_laptops)  # before catalog: laptop prices need matching too
     _step("catalog", _catalog)
     _step("snapshot", snapshot)
     _step("notify", lambda: _notify(send))
@@ -100,6 +103,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("collect", help="fetch all sources into the raw price log")
     c.add_argument("--source")
+    sub.add_parser("laptops", help="fetch tracked laptop prices (Amazon/Flipkart URLs)")
     pr = sub.add_parser("probe", help="discover a store's JSON endpoint + SOURCES entry")
     pr.add_argument("urls", nargs="+", help="store base URLs, e.g. https://mdcomputers.in")
     sub.add_parser("catalog", help="map listings -> products, rebuild price history")
@@ -110,10 +114,14 @@ def main():
     rn = sub.add_parser("run", help="full pipeline: collect+catalog+snapshot+notify+report")
     rn.add_argument("--send", action="store_true", help="send alerts for real")
     sub.add_parser("report", help="write report.html")
+    sv = sub.add_parser("serve", help="always-on HTTP server for report.html")
+    sv.add_argument("--host", default=None, help="bind host (default 127.0.0.1; 0.0.0.0 for LAN)")
+    sv.add_argument("--port", default=None, type=int, help="bind port (default 8137)")
     sub.add_parser("backup", help="snapshot prices.db into backups/")
     sub.add_parser("selftest", help="offline parse + matching checks")
     a = ap.parse_args()
     {"collect": lambda: core.collect(a.source),
+     "laptops": collect_laptops,
      "probe": lambda: _probe(a.urls),
      "catalog": _catalog,
      "snapshot": snapshot,
@@ -121,6 +129,7 @@ def main():
      "notify": lambda: _notify(a.send),
      "run": lambda: _run(a.send),
      "report": report,
+     "serve": lambda: serve(a.host, a.port),
      "backup": _backup,
      "selftest": selftest}[a.cmd]()
 

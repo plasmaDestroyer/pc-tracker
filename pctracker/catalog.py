@@ -7,13 +7,26 @@ import json
 import tomllib
 from difflib import SequenceMatcher
 
-from .core import ROOT, SOURCES
+from .core import LAPTOP_RETAILERS, ROOT, SOURCES
 
 
 def load_seed():
-    """-> list of rules: {name, category, brand, all[], not[], specs{}}."""
+    """-> list of rules: {name, category, brand, all[], not[], specs{}}.
+
+    Merges catalog.toml parts + laptops.toml laptops (category="laptop") so both flow
+    through the same match -> price_points pipeline. Laptop `scores` ride inside specs."""
     with open(ROOT / "catalog.toml", "rb") as f:
-        return tomllib.load(f)["product"]
+        rules = tomllib.load(f)["product"]
+    lp = ROOT / "laptops.toml"
+    if lp.exists():
+        with open(lp, "rb") as f:
+            for l in tomllib.load(f).get("laptop", []):
+                specs = dict(l.get("specs", {}))
+                specs["scores"] = l.get("scores", {})
+                rules.append({"name": l["name"], "category": "laptop",
+                              "brand": l.get("brand", ""), "all": l.get("all", []),
+                              "not": l.get("not", []), "specs": specs})
+    return rules
 
 
 def best_match(raw_name, rules):
@@ -34,7 +47,7 @@ def best_match(raw_name, rules):
 
 
 def _upsert_retailers(con):
-    for name, cfg in SOURCES.items():
+    for name, cfg in {**SOURCES, **LAPTOP_RETAILERS}.items():
         con.execute(
             "INSERT INTO retailers(name, base_url, trust_score) VALUES(?,?,?) "
             "ON CONFLICT(name) DO UPDATE SET base_url=excluded.base_url, "

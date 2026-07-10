@@ -267,6 +267,47 @@ def _test_report_sections():
     assert report_mod._link("javascript:alert(1)", "x") == '<a href="#" target="_blank" rel="noopener">x</a>'
 
 
+def _test_laptops():
+    from . import laptops
+    from .adapters import browser
+    W = laptops.WEIGHTS
+    assert laptops.fit_score({c: 5 for c in laptops.CRITERIA}) == 100, "all-5 -> 100"
+    assert laptops.fit_score({}) == 0, "no scores -> 0"
+    linux_only = round(100 * W["linux"] * 5 / (5 * sum(W.values())))
+    value_only = round(100 * W["value"] * 5 / (5 * sum(W.values())))
+    assert laptops.fit_score({"linux": 5}) == linux_only, laptops.fit_score({"linux": 5})
+    assert laptops.fit_score({"value": 5}) == value_only, laptops.fit_score({"value": 5})
+    assert linux_only > value_only, "linux must outweigh value (price ranked last)"
+    assert laptops.fit_score({"linux": 9}) == linux_only, "sub-scores clamp at 5"
+    # JSON-LD price extraction (offers.price + availability)
+    ld = ('<script type="application/ld+json">'
+          '{"@type":"Product","offers":{"price":"114990","availability":"http://schema.org/InStock"}}'
+          '</script>')
+    price, ok = browser._extract_price(ld)
+    assert price == 114990.0 and ok, (price, ok)
+    oos = ('<script type="application/ld+json">'
+           '{"offers":{"price":"9999","availability":"OutOfStock"}}</script>')
+    assert browser._extract_price(oos) == (9999.0, False), browser._extract_price(oos)
+    assert browser._extract_price("<html>no price here</html>") == (0.0, False)
+    # fetch_price wires it together with injected fetchers (no network)
+    pp = browser.fetch_price("amazon", "https://www.amazon.in/dp/B0CXXXXXXX", "Test Laptop",
+                             get=lambda u: ld, browser=lambda u: None)
+    assert pp and pp.price == 114990.0 and pp.sku == "B0CXXXXXXX", pp
+    # stdlib blocked -> browser fallback supplies the page
+    pp2 = browser.fetch_price("flipkart", "https://www.flipkart.com/x?pid=ABC123", "Test",
+                              get=lambda u: None, browser=lambda u: ld)
+    assert pp2 and pp2.price == 114990.0 and pp2.sku == "ABC123", pp2
+
+
+def _test_serve():
+    from . import serve
+    assert serve._status("/", True) == 200, "root with report -> 200"
+    assert serve._status("/report.html", True) == 200
+    assert serve._status("/", False) == 503, "no report -> 503"
+    assert serve._status("/../prices.db", True) == 404, "only the report is served"
+    assert serve._status("/anything-else", True) == 404
+
+
 def _test_value():
     con = _mem()
     con.executemany("INSERT INTO products(id,name,category,specs_json) VALUES(?,?,?,?)", [
@@ -293,4 +334,6 @@ def selftest():
     _test_telegram_plain()
     _test_report_sections()
     _test_value()
+    _test_laptops()
+    _test_serve()
     print("ok")

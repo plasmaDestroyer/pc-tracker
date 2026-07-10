@@ -1,0 +1,20 @@
+# Always-on web server for report.html. Install into /etc/systemd/system/ then:
+#   systemctl enable --now pctracker-web.service
+# Open http://<host>:7669/ . Serves ONLY report.html (not the repo). The daily
+# pctracker.timer regenerates the file; this process just serves the latest.
+[Unit]
+Description=pc-tracker report web server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/satyxsing/Projects/pc-tracker
+# LAN-visible by default; set to 127.0.0.1 for localhost-only. Override port with PCTRACKER_WEB_PORT.
+Environment=PCTRACKER_WEB_HOST=0.0.0.0
+Environment=PCTRACKER_WEB_PORT=7669
+ExecStart=/usr/bin/python3 -m pctracker serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

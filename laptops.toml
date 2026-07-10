@@ -1,0 +1,75 @@
+# Laptops we track (whole units — no compat solver, unlike catalog.toml parts).
+# Each [[laptop]] is matched onto raw `price` rows exactly like a catalog product
+# (name must contain every `all` kw, none of `not`), so it flows through the normal
+# catalog -> price_points -> analytics -> report pipeline.
+#
+# `scores` = 0-5 seed ratings for the 12 ranked buyer criteria (see LAPTOP-PROFILE.md).
+#   linux battery build keyboard trackpad perf thermals portability display repair gaming value
+# These are researched SEEDS — refresh them via /laptop-advisor + docs/LAPTOP-REFRESH-GUIDE.md.
+# fit score (0-100) is computed from scores x profile weights in pctracker/laptops.py.
+#
+# `urls` = exact Amazon.in / Flipkart PRODUCT URLs to price-track. Leave {} to score-only
+# (no price yet); add real URLs opportunistically to start a price history.
+
+[[laptop]]
+name = "Lenovo ThinkPad T14s Gen 5"
+brand = "Lenovo"
+all = ["thinkpad t14s"]
+not = ["gen 3", "gen 4", "sleeve", "case", "charger", "adapter", "dock", "battery", "keyboard", "screen assembly"]
+specs = { cpu = "Ryzen AI 7 PRO 360", gpu = "Radeon 880M (integrated)", vram_gb = 0, ram_gb = 32, ssd_gb = 1024, weight_kg = 1.24, battery_wh = 58, panel = "14in WUXGA IPS" }
+scores = { linux = 5, battery = 4, build = 5, keyboard = 5, trackpad = 4, perf = 4, thermals = 4, portability = 4, display = 3, repair = 5, gaming = 2, value = 4 }
+urls = { }
+
+[[laptop]]
+name = "Lenovo ThinkPad X1 Carbon Gen 13"
+brand = "Lenovo"
+all = ["x1 carbon"]
+not = ["gen 10", "gen 11", "gen 12", "sleeve", "case", "charger", "adapter", "dock", "battery"]
+specs = { cpu = "Core Ultra 7 258V", gpu = "Arc 140V (integrated)", vram_gb = 0, ram_gb = 32, ssd_gb = 1024, weight_kg = 1.09, battery_wh = 57, panel = "14in 2.8K OLED" }
+scores = { linux = 4, battery = 4, build = 5, keyboard = 5, trackpad = 4, perf = 4, thermals = 4, portability = 5, display = 4, repair = 4, gaming = 1, value = 3 }
+urls = { }
+
+[[laptop]]
+name = "Lenovo Yoga Slim 7"
+brand = "Lenovo"
+all = ["yoga slim 7"]
+not = ["sleeve", "case", "charger", "adapter", "dock", "battery"]
+specs = { cpu = "Ryzen AI 7 350", gpu = "Radeon 860M (integrated)", vram_gb = 0, ram_gb = 16, ssd_gb = 1024, weight_kg = 1.28, battery_wh = 70, panel = "14in 2.8K OLED" }
+scores = { linux = 4, battery = 4, build = 4, keyboard = 4, trackpad = 4, perf = 4, thermals = 3, portability = 4, display = 5, repair = 3, gaming = 2, value = 5 }
+urls = { }
+
+[[laptop]]
+name = "Dell XPS 14 9440"
+brand = "Dell"
+all = ["xps 14"]
+not = ["xps 13", "xps 15", "xps 16", "9430", "sleeve", "case", "charger", "adapter", "dock", "battery"]
+specs = { cpu = "Core Ultra 7 155H", gpu = "RTX 4050 (optional)", vram_gb = 6, ram_gb = 32, ssd_gb = 1024, weight_kg = 1.68, battery_wh = 70, panel = "14.5in 3.2K OLED" }
+scores = { linux = 3, battery = 3, build = 5, keyboard = 3, trackpad = 5, perf = 4, thermals = 3, portability = 4, display = 5, repair = 2, gaming = 2, value = 2 }
+urls = { }
+
+[[laptop]]
+name = "ASUS Zenbook S 14 UX5406"
+brand = "ASUS"
+all = ["zenbook s 14"]
+not = ["s 13", "s 16", "sleeve", "case", "charger", "adapter", "dock", "battery"]
+specs = { cpu = "Core Ultra 7 258V", gpu = "Arc 140V (integrated)", vram_gb = 0, ram_gb = 32, ssd_gb = 1024, weight_kg = 1.20, battery_wh = 72, panel = "14in 3K OLED" }
+scores = { linux = 4, battery = 5, build = 5, keyboard = 4, trackpad = 4, perf = 3, thermals = 5, portability = 5, display = 5, repair = 2, gaming = 1, value = 4 }
+urls = { }
+
+[[laptop]]
+name = "ASUS ROG Zephyrus G14 2024"
+brand = "ASUS"
+all = ["zephyrus g14"]
+not = ["g16", "2022", "2023", "sleeve", "case", "charger", "adapter", "dock", "battery"]
+specs = { cpu = "Ryzen 9 8945HS", gpu = "RTX 4060", vram_gb = 8, ram_gb = 32, ssd_gb = 1024, weight_kg = 1.50, battery_wh = 73, panel = "14in 3K OLED 120Hz" }
+scores = { linux = 3, battery = 3, build = 5, keyboard = 4, trackpad = 4, perf = 5, thermals = 3, portability = 4, display = 5, repair = 3, gaming = 5, value = 3 }
+urls = { }
+
+[[laptop]]
+name = "HP OmniBook Ultra 14"
+brand = "HP"
+all = ["omnibook ultra 14"]
+not = ["omnibook x", "sleeve", "case", "charger", "adapter", "dock", "battery"]
+specs = { cpu = "Ryzen AI 9 365", gpu = "Radeon 880M (integrated)", vram_gb = 0, ram_gb = 32, ssd_gb = 1024, weight_kg = 1.48, battery_wh = 68, panel = "14in 2.2K IPS" }
+scores = { linux = 3, battery = 5, build = 4, keyboard = 4, trackpad = 4, perf = 4, thermals = 4, portability = 4, display = 3, repair = 3, gaming = 2, value = 4 }
+urls = { }

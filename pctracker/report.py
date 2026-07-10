@@ -11,9 +11,10 @@ import tomllib
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import analytics, catalog, classes, db
+from . import alerts, analytics, catalog, classes, db
 from .builds import eval_build, load_builds
 from .core import ROOT
+from .laptops import fit_score
 
 CALL = {"BUY": ("buy", "BUY"), "WAIT": ("wait", "WAIT"),
         "TRACK": ("hold", "HOLD"), "INCOMPLETE": ("wait", "INCOMPLETE")}
@@ -209,6 +210,8 @@ def _money(x):
 def _movement(con, prods, mcache):
     body = []
     for name, p in sorted(prods.items(), key=lambda kv: (kv[1]["cat"], kv[0])):
+        if p["cat"] == "laptop":  # laptops have their own section
+            continue
         m = mcache.get(p["id"])
         if not m:
             continue
@@ -230,6 +233,62 @@ def _movement(con, prods, mcache):
             '<div class="card"><table class="tbl"><tr><th>part</th><th>now</th><th>7d avg</th>'
             '<th>30d avg</th><th>90d avg</th><th>all-time low</th><th>z</th><th>trend</th><th>history</th></tr>'
             f'{"".join(body)}</table></div>')
+
+
+# ---------- laptops (fit-scored shortlist) ----------
+
+def _lx_badge(score):
+    lbl, cls = (("excellent", "lx-hi") if score >= 5 else
+                ("good", "lx-hi") if score >= 4 else
+                ("fair", "lx-mid") if score >= 3 else
+                ("risky", "lx-lo"))
+    return f'<span class="chip {cls}">Linux: {lbl}</span>'
+
+
+def _laptops(con, prods, mcache):
+    """Best-fit-first laptop shortlist: weighted fit + Linux badge + price/buy-wait."""
+    laps = [(name, p) for name, p in prods.items() if p["cat"] == "laptop"]
+    if not laps:
+        return ""
+    laps.sort(key=lambda kv: -fit_score(kv[1]["specs"].get("scores", {})))
+    top = fit_score(laps[0][1]["specs"].get("scores", {}))
+    rows = []
+    for name, p in laps:
+        sp = p["specs"]
+        sc = sp.get("scores", {})
+        fit = fit_score(sc)
+        m = mcache.get(p["id"])
+        if m:
+            price = f'₹{m["current"]:,.0f}'
+            atl = f'₹{m["all_time_low"]:,.0f}'
+            kind, _why = alerts.classify(m)
+            vcls, vtxt = ({"BUY": ("buy", "BUY"), "WAIT": ("wait", "WAIT")}
+                          .get(kind, ("hold", "HOLD")))
+            spark = _spark([v for _, v in analytics.daily_series(con, p["id"])],
+                           stroke="#34D399" if m["trend_pct"] <= 0 else "#FB7185")
+        else:
+            price, atl, spark, vcls, vtxt = "—", "—", "", "hold", "no price yet"
+        specs_txt = " · ".join(x for x in [
+            sp.get("cpu"),
+            f'{sp["ram_gb"]}GB' if sp.get("ram_gb") else "",
+            f'{sp["ssd_gb"]}GB SSD' if sp.get("ssd_gb") else "",
+            f'{sp["weight_kg"]}kg' if sp.get("weight_kg") else "",
+            f'{sp["battery_wh"]}Wh' if sp.get("battery_wh") else "",
+            sp.get("panel", "")] if x)
+        star = ' <span class="best">★ best fit</span>' if fit == top else ""
+        fitbar = f'<span class="fit"><i style="width:{fit}%"></i></span>'
+        rows.append(
+            f'<tr><td class="nm">{html.escape(name)}<small>{html.escape(specs_txt)}</small></td>'
+            f'<td>{fit}{fitbar}</td><td>{_lx_badge(sc.get("linux", 0))}{star}</td>'
+            f'<td>{price}</td><td>{atl}</td><td>{spark}</td>'
+            f'<td><span class="call {vcls}">{vtxt}</span></td></tr>')
+    return ('<h1 class="section">Laptops — best fit for you</h1>'
+            '<p class="subnote">Ranked by weighted fit against your criteria '
+            '(Linux #1 … price #12). Sub-scores are researched seeds; refresh via the '
+            'laptop-refresh guide. Price/verdict show once a marketplace URL is tracked.</p>'
+            '<div class="card"><table class="tbl"><tr><th>laptop</th><th>fit /100</th>'
+            '<th>Linux</th><th>price</th><th>all-time low</th><th>history</th><th>verdict</th></tr>'
+            f'{"".join(rows)}</table></div>')
 
 
 # ---------- alerts + retailers ----------
@@ -268,7 +327,8 @@ def _kpis(con, prods, ts):
     return [
         (len(load_builds()), "builds tracked"),
         (one("SELECT count(*) FROM retailers"), "retailers"),
-        (len(prods), "parts watched"),
+        (sum(p["cat"] != "laptop" for p in prods.values()), "parts watched"),
+        (sum(p["cat"] == "laptop" for p in prods.values()), "laptops tracked"),
         (one("SELECT count(*) FROM price WHERE ts=?", ts), "prices today"),
         (one("SELECT count(*) FROM listings WHERE product_id IS NOT NULL"), "matched listings"),
         (one("SELECT count(DISTINCT substr(ts,1,10)) FROM price"), "days history"),
@@ -291,95 +351,11 @@ _GLOSSARY = (
     '<dt>trust</dt><dd>Retailer reliability (0–100); price ties go to the more trusted store.</dd>'
     '</dl></div>')
 
-_CSS = """
-/* T1 Obsidian (default) */
-:root{--base:#06080C;--panel:#0C1018;--panel2:#121826;--border:#161C28;--rail:#19202E;
---tickbg:#04060A;--text:#E6ECF5;--muted:#7C879B;--dim:#4E5567;--gain:#34D399;--loss:#FB7185;
---accent:#22D3EE;--accent2:#22D3EE;--amber:#E0B354}
-/* T2 Graphite — warm copper on charcoal */
-[data-theme="graphite"]{--base:#08080A;--panel:#101013;--panel2:#17171C;--border:#1D1D22;--rail:#222227;
---tickbg:#050506;--text:#ECE8E3;--muted:#928B82;--dim:#5D564E;--gain:#5BBF8A;--loss:#E07A6B;
---accent:#E0915A;--accent2:#E0915A;--amber:#E0915A}
-/* T3 Nebula — violet glow on deep indigo */
-[data-theme="nebula"]{--base:#070611;--panel:#0E0C1B;--panel2:#16122A;--border:#1C1830;--rail:#221D39;
---tickbg:#05040D;--text:#E9E6F7;--muted:#8A83A6;--dim:#564F70;--gain:#34D399;--loss:#FB7185;
---accent:#8B7CF6;--accent2:#8B7CF6;--amber:#C9A8FF}
-[data-theme="nebula"] body{background-image:radial-gradient(circle at 82% -18%,#160F38 0,transparent 55%);background-attachment:fixed}
-*{box-sizing:border-box}
-body{margin:0;background:var(--base);color:var(--text);font-family:Inter,system-ui,sans-serif;line-height:1.5}
-.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
-.wrap{max-width:1280px;margin:0 auto;padding:0 28px 90px}
-a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
-.tickerbar{background:var(--tickbg);border-bottom:1px solid var(--border);overflow:hidden;white-space:nowrap}
-.tick{display:inline-block;padding:8px 0;animation:scroll 40s linear infinite}
-@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media(prefers-reduced-motion:reduce){.tick{animation:none;white-space:normal;padding:8px 20px}}
-.tick span{font-family:"IBM Plex Mono";font-size:12px;margin:0 20px;color:var(--muted)}
-.tick b{color:var(--text);font-weight:600;margin-right:7px}.tick .g{color:var(--gain)}.tick .l{color:var(--loss)}
-.hbar{display:flex;align-items:center;gap:14px;padding:20px 0 4px;flex-wrap:wrap}
-.brand{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:19px;letter-spacing:-.01em;color:var(--text)}
-.brand .cur{display:inline-block;width:10px;height:16px;background:var(--accent2);margin-left:3px;vertical-align:-2px;animation:blink 1.1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.brand .cur{animation:none}}
-.themebtn{font-family:"IBM Plex Mono";font-size:11px;color:var(--muted);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:5px 10px;cursor:pointer}
-.themebtn:hover{border-color:var(--accent2);color:var(--text)}
-.tag{font-family:"IBM Plex Mono";font-size:10px;color:var(--dim);border:1px solid var(--border);padding:3px 7px;border-radius:5px;text-transform:uppercase;letter-spacing:.07em}
-.hbar .meta{margin-left:auto;color:var(--muted);font-size:12px;text-align:right}
-.stat-strip{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 4px;padding:14px 18px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
-.kpi .n{font-family:"IBM Plex Mono";font-weight:600;font-size:19px}.kpi .k{font-size:11px;color:var(--muted)}
-.howto{font-size:12px;color:var(--muted);background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.22);border-radius:9px;padding:9px 13px;margin:12px 0}.howto b{color:var(--text)}
-h1.section{font-family:Archivo;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:34px 2px 6px}
-.subnote{font-size:12px;color:var(--muted);margin:0 2px 12px}
-.book{display:grid;grid-template-columns:1fr;gap:16px}
-.pos{background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden}
-.posbody{padding:16px 18px;overflow-x:auto}
-.tblock{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;border-bottom:1px solid var(--border)}
-.tb{padding:12px 15px;border-right:1px solid var(--border)}.tb:last-child{border-right:0}
-.tb .k{font-family:"IBM Plex Mono";font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}
-.tb .v{font-family:Archivo;font-weight:700;font-size:16px}.tb .v.px{font-family:"IBM Plex Mono";font-size:19px}
-.call{font-family:Archivo;font-weight:800;font-size:13px;letter-spacing:.06em}
-.call.hold{color:var(--accent2)}.call.buy{color:var(--gain)}.call.wait{color:var(--amber)}
-.reason{font-size:13px;margin:0 0 14px}.reason b{color:var(--text)}.reason.hold{color:var(--muted)}
-.conv .lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px}
-.seg{display:flex;gap:3px}.seg i{flex:1;height:7px;border-radius:2px;background:var(--rail)}
-.seg i.on{background:var(--accent)}.seg i.on.b{background:var(--gain)}
-.range{position:relative;height:34px;margin:16px 0 2px}
-.range .ax{position:absolute;top:20px;left:0;right:0;height:6px;border-radius:4px;background:linear-gradient(90deg,var(--rail),var(--panel2))}
-.range .now{position:absolute;top:14px;width:3px;height:18px;background:var(--accent2);border-radius:2px;transform:translateX(-50%);box-shadow:0 0 0 3px var(--panel)}
-.range .now::after{content:attr(data-l);position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-family:"IBM Plex Mono";font-size:10px;color:var(--accent2);white-space:nowrap}
-.range .lo,.range .hi{position:absolute;top:27px;font-family:"IBM Plex Mono";font-size:10px;color:var(--muted)}
-.range .lo{left:0}.range .hi{right:0}
-.spark-line{margin:8px 0 2px;color:var(--muted);font-family:"IBM Plex Mono";font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.spark-line .g{color:var(--gain)}.spark-line .l{color:var(--loss)}
-.ptbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:14px}
-.ptbl th{text-align:right;color:var(--dim);font-weight:600;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;padding:0 0 7px;border-bottom:1px solid var(--border)}
-.ptbl th:first-child,.ptbl th:nth-child(2),.ptbl th:nth-child(3){text-align:left}
-.ptbl td{padding:8px 0;border-bottom:1px dotted var(--rail);font-family:"IBM Plex Mono";text-align:right;white-space:nowrap}
-.ptbl td.slot{font-family:Archivo;font-weight:700;font-size:10px;letter-spacing:.08em;color:var(--amber);text-align:left}
-.ptbl td.nm{font-family:Inter;text-align:left;white-space:normal}.ptbl td.nm small{color:var(--muted);display:block;font-size:10.5px}
-.ptbl td.sup{font-family:Inter;text-align:left}.trust{color:var(--dim);font-size:9px}
-.g{color:var(--gain)}.l{color:var(--loss)}
-.chip{font-family:"IBM Plex Mono";font-size:9.5px;padding:1px 5px;border-radius:3px}
-.chip.low{background:rgba(52,211,153,.14);color:var(--gain)}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:6px 20px 14px}
-.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
-.tbl th{text-align:right;color:var(--dim);font-weight:600;font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:13px 0 8px}
-.tbl th:first-child{text-align:left}
-.tbl td{padding:9px 0;border-top:1px solid var(--rail);font-family:"IBM Plex Mono";text-align:right;white-space:nowrap}
-.tbl td:first-child{font-family:Inter;text-align:left}
-.best{font-family:"IBM Plex Mono";font-size:9.5px;padding:2px 6px;border-radius:4px;background:rgba(52,211,153,.13);color:var(--gain)}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.cols{grid-template-columns:1fr}}
-.alist .a{display:flex;gap:11px;align-items:center;padding:9px 0;border-top:1px solid var(--rail);font-size:13px}
-.alist .a:first-child{border-top:0}
-.amk{font-family:Archivo;font-weight:700;font-size:10px;letter-spacing:.06em;padding:2px 7px;border-radius:4px}
-.amk.buy{color:var(--gain);background:rgba(52,211,153,.13)}.amk.wait{color:var(--amber);background:rgba(232,177,75,.13)}
-.alist .at{color:var(--muted);font-size:11.5px}.alist .ap{margin-left:auto;font-family:"IBM Plex Mono";font-size:12.5px}
-.rgrid{display:flex;flex-wrap:wrap;gap:9px}
-.rcard{display:inline-block;border:1px solid var(--border);border-radius:9px;padding:9px 13px;font-size:12px;background:var(--panel2);color:var(--text);text-decoration:none}
-.rcard:hover{border-color:var(--accent2);text-decoration:none}
-.rcard b{font-family:Archivo}.rcard .s{color:var(--muted);font-size:11px;font-family:"IBM Plex Mono"}
-.gloss{font-size:12.5px;color:var(--muted)}.gloss dt{color:var(--text);font-family:Archivo;font-weight:600;font-size:12px;margin-top:10px}.gloss dd{margin:2px 0 0}
-.foot{color:var(--dim);font-size:11px;margin-top:26px;text-align:center}
-"""
+_ASSETS = Path(__file__).resolve().parent / "assets"
+# CSS + theme JS live as editable sibling files; inlined at build time so report.html
+# stays a single self-contained file. .strip() -> file trailing newlines don't shift output.
+_CSS = (_ASSETS / "report.css").read_text(encoding="utf-8").strip()
+_THEME_JS = (_ASSETS / "report.js").read_text(encoding="utf-8").strip()
 
 # favicon = logo A (bracket chip: [ ] enclosing a silicon-die grid), inline SVG data URI
 _FAVICON = ("data:image/svg+xml,"
@@ -390,17 +366,6 @@ _FAVICON = ("data:image/svg+xml,"
             "%3Crect x='11' y='17' width='3.4' height='3.4'/%3E%3Crect x='17' y='17' width='3.4' height='3.4'/%3E"
             "%3C/g%3E%3C/svg%3E")
 
-# runs before paint -> no theme flash. Cycles Obsidian -> Graphite -> Nebula.
-_THEME_JS = (
-    "const T=['obsidian','graphite','nebula'];"
-    "function applyTheme(t){if(t==='obsidian')delete document.documentElement.dataset.theme;"
-    "else document.documentElement.dataset.theme=t;"
-    "try{localStorage.setItem('pct-theme',t)}catch(e){}}"
-    "applyTheme((()=>{try{return localStorage.getItem('pct-theme')}catch(e){return null}})()||'obsidian');"
-    "function cycleTheme(){const c=document.documentElement.dataset.theme||'obsidian';"
-    "const n=T[(T.indexOf(c)+1)%T.length];applyTheme(n);"
-    "const b=document.getElementById('themebtn');if(b)b.textContent='theme: '+n;}")
-
 _HEAD = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width, initial-scale=1">'
          '<title>pc-tracker</title>'
@@ -409,7 +374,7 @@ _HEAD = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&'
          'family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">'
-         f'<style>{_CSS}</style>'
+         f'<style>\n{_CSS}\n</style>'
          f'<script>{_THEME_JS}</script></head><body>')
 
 
@@ -433,14 +398,22 @@ def report(path="report.html"):
     cards = "".join(_build_card(con, ts, n, b, prods, cls, ret, mcache, today)
                     for n, b in load_builds().items())
 
+    lap = _laptops(con, prods, mcache)
+    tabs = ('<div class="tabs">'
+            '<button class="tabbtn on" data-tab="desk" onclick="showTab(\'desk\')">desk</button>'
+            '<button class="tabbtn" data-tab="laptops" onclick="showTab(\'laptops\')">laptops</button>'
+            '</div>') if lap else ""
+
     doc = (
         _HEAD
         + _ticker(con, prods, mcache)
         + '<div class="wrap"><div class="hbar"><span class="brand">pc_tracker<span class="cur"></span></span>'
         '<span class="tag">build desk</span>'
-        '<button id="themebtn" class="themebtn" onclick="cycleTheme()">theme</button>'
+        + tabs
+        + '<button id="themebtn" class="themebtn" onclick="cycleTheme()">theme</button>'
         f'<span class="meta">Updated {html.escape(ts[:16])} · prices in ₹ · drop = good (green)</span></div>'
         f'<div class="stat-strip">{kpis}</div>'
+        '<div id="tab-desk" class="tabpane on">'
         '<div class="howto">📊 <b>How to read this:</b> each build shows its cheapest buildable '
         'cost, where that sits in its all-time range, and a buy-conviction score. Drops are green. '
         '<b>TRACK</b> = no target — judge by the range bar + part alerts. Glossary at the bottom.</div>'
@@ -455,10 +428,15 @@ def report(path="report.html"):
         + _retailer_cards(con, ret)
         + '</div></div>'
         + _GLOSSARY
+        + '</div>'
+        + (f'<div id="tab-laptops" class="tabpane">{lap}</div>' if lap else "")
         + f'<p class="foot">pc-tracker · {len(ret)} Indian retailers · history deepens daily · '
         'perf scores curated via part-refresh guide</p></div>'
         "<script>document.getElementById('themebtn').textContent='theme: '"
-        "+(document.documentElement.dataset.theme||'obsidian')</script></body></html>")
+        "+(document.documentElement.dataset.theme||'obsidian');"
+        "(t=>showTab(document.getElementById('tab-'+t)?t:'desk'))"
+        "((()=>{try{return localStorage.getItem('pct-tab')}catch(e){return null}})()||'desk')"
+        "</script></body></html>")
 
     Path(path).write_text(doc, encoding="utf-8")
     con.close()

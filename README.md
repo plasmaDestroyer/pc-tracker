@@ -6,6 +6,7 @@ Track IN PC-part prices → BUY/WAIT advice. Stdlib only on the core path (no de
 python3 -m pctracker selftest          # offline parse + matching checks
 python3 -m pctracker collect           # fetch all sources -> prices.db
 python3 -m pctracker collect --source elitehubs
+python3 -m pctracker laptops           # fetch tracked laptop prices (Amazon/Flipkart URLs)
 python3 -m pctracker probe https://mdcomputers.in   # discover a new store's JSON endpoint
 python3 -m pctracker catalog           # map listings -> canonical products, build history
 python3 -m pctracker snapshot          # evaluate builds (keyword), record a snapshot
@@ -53,7 +54,9 @@ pctracker/
   compat.py      compatibility rules (socket/ddr/power/form-factor)
   solver.py      cost-minimizing, compatibility-aware build solver
   alerts.py      buy/wait heuristics + Telegram/email senders + dedup
-  report.py      stdlib HTML report (cards + bars + sparklines + alerts log)
+  laptops.py     laptop fit-scoring (laptops.toml) + targeted price collection
+  report.py      stdlib HTML report (cards + bars + sparklines + laptops + alerts log)
+  assets/        report.css + report.js (inlined into report.html at build time)
 deploy/          cron + systemd units for the daily run
 dashboard/       optional Streamlit + Plotly app (pc-tracker[dash])
 ```
@@ -63,6 +66,18 @@ Config: `catalog.toml` (canonical products + specs), `classes.toml` (component c
 Builds default to **TRACK** (show cost + cheapest-ever; buy signal comes from per-part
 alerts). Add `target = <rupees>` to a build for build-level BUY/WAIT and let the solver
 downgrade to `alts` when over that target. Data lives in `prices.db`.
+
+## Laptops (fit-first section)
+
+Laptops are whole units, so they skip the build solver. `laptops.toml` lists tracked laptops
+with `all`/`not` match rules, `specs`, 0–5 `scores` for the 12 ranked buyer criteria
+(`LAPTOP-PROFILE.md`), and exact Amazon.in/Flipkart product `urls`. `pctracker/laptops.py`
+turns the scores into a weighted **fit** (Linux #1 … price #12) and `collect_laptops()` fetches
+the URLs into the raw `price` log — so they flow through the same catalog → price_points →
+analytics → report chain. The report gains a **Laptops tab** (fit ranking + Linux badge +
+price/buy-wait), kept separate from the desk view; the `/laptop-advisor` skill advises on best fit. Add/refresh laptops via
+`docs/LAPTOP-REFRESH-GUIDE.md`. Marketplace fetch tries stdlib first and falls back to the
+optional Playwright browser (`pip install pc-tracker[browser]`).
 
 Adding a source: `probe` the store URL, paste the suggested entry into `SOURCES`
 (`core.py`), then `collect`. Bot-protected marketplaces (Amazon/Flipkart) use the optional

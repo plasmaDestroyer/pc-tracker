@@ -19,6 +19,14 @@ SOURCES = {
     "ezpzsolutions": {"type": "woocommerce", "base": "https://ezpzsolutions.in", "trust": 50},
 }
 
+# Marketplaces we price-track laptops on (whole units, targeted product-URL fetch — NOT
+# crawled by collect(); see pctracker/laptops.py). Registered as retailers so laptop
+# price_points resolve a retailer_id/trust.
+LAPTOP_RETAILERS = {
+    "amazon": {"base": "https://www.amazon.in", "trust": 80},
+    "flipkart": {"base": "https://www.flipkart.com", "trust": 70},
+}
+
 
 @dataclass
 class ProductPrice:
